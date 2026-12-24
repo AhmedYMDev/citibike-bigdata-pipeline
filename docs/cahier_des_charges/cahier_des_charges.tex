@@ -1,0 +1,941 @@
+% ============================================================================
+%  Cahier des charges — BikeFlow NYC
+%  Compilation : pdflatex cahier_des_charges.tex (deux passes pour la table
+%  des matières et le nombre total de pages)
+% ============================================================================
+\documentclass[11pt,a4paper]{article}
+
+% ---------------------------------------------------------------- Informations
+% À compléter : noms de l'équipe
+\newcommand{\etudiantA}{Étudiant A}
+\newcommand{\etudiantB}{Étudiant B}
+\newcommand{\encadrante}{Pr.~Doha Haloui}
+\newcommand{\versiondoc}{1.0}
+\newcommand{\datedoc}{13 décembre 2026}
+\newcommand{\novembre}{\textbf{3\,729\,718} trajets sur 30 jours}
+\newcommand{\novembreTab}{3\,729\,718*}
+
+% ---------------------------------------------------------------- Paquets
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[a4paper,top=2.6cm,bottom=2.4cm,left=2.3cm,right=2.3cm,headheight=15pt]{geometry}
+\usepackage{microtype}
+\usepackage{amssymb}
+\usepackage[table]{xcolor}
+\usepackage{array,booktabs,tabularx,longtable}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc,babel}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{eurosym}
+\usepackage[hidelinks]{hyperref}
+\frenchsetup{StandardLists=true}
+
+% ---------------------------------------------------------------- Couleurs
+\definecolor{primaire}{RGB}{0,59,111}
+\definecolor{accent}{RGB}{0,133,161}
+\definecolor{grisclair}{RGB}{242,244,247}
+\definecolor{grismoyen}{RGB}{200,205,212}
+\definecolor{texte}{RGB}{40,40,40}
+\definecolor{coulA}{RGB}{33,113,181}
+\definecolor{coulB}{RGB}{230,126,34}
+\definecolor{coulC}{RGB}{120,130,140}
+\definecolor{rouge}{RGB}{192,57,43}
+\definecolor{orange}{RGB}{230,145,30}
+\definecolor{vert}{RGB}{39,150,90}
+
+% ---------------------------------------------------------------- Mise en page
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\renewcommand{\arraystretch}{1.25}
+\setlist{itemsep=2pt,topsep=3pt,leftmargin=1.4em}
+\setlist[itemize]{label={\color{accent}\small$\blacktriangleright$}}
+\captionsetup{font=small,labelfont={bf,color=primaire},labelsep=period}
+\urlstyle{tt}
+
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{0pt}%
+  {-3.2ex plus -1ex minus -.2ex}{1.6ex plus .2ex}%
+  {\normalfont\Large\bfseries\color{primaire}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{0pt}%
+  {-2.6ex plus -1ex minus -.2ex}{1.0ex plus .2ex}%
+  {\normalfont\large\bfseries\color{accent}}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{0pt}%
+  {-2ex plus -.5ex minus -.2ex}{.6ex}%
+  {\normalfont\normalsize\bfseries\color{texte}}}
+% évite un titre isolé en bas de page
+\newcommand{\besoinplace}[1]{\par\penalty-100\begingroup\dimen@=#1\relax
+  \dimen@ii=\pagegoal\advance\dimen@ii-\pagetotal
+  \ifdim\dimen@>\dimen@ii\ifdim\dimen@ii>\z@\vfil\fi\break\fi\endgroup}
+\let\sectionorig\section
+\renewcommand{\section}{\besoinplace{12\baselineskip}\sectionorig}
+\let\subsectionorig\subsection
+\renewcommand{\subsection}{\besoinplace{8\baselineskip}\subsectionorig}
+\makeatother
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{primaire}\textbf{BikeFlow NYC}}
+\fancyhead[R]{\small\color{coulC}Cahier des charges — v\versiondoc}
+\fancyfoot[L]{\small\color{coulC}M2 Data Science — Université Moulay Ismail}
+\fancyfoot[R]{\small\color{coulC}Page \thepage\ sur \pageref{DernierePage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand{\headrule}{\color{grismoyen}\hrule width\headwidth height\headrulewidth}
+\renewcommand{\footrule}{\color{grismoyen}\hrule width\headwidth height\footrulewidth}
+
+% ---------------------------------------------------------------- Commandes
+\newcommand{\codeus}{\textunderscore\discretionary{}{}{}}
+\newcommand{\code}[1]{{\ttfamily\let\_\codeus #1}}
+\newcommand{\tete}[1]{\textbf{\color{white}#1}}
+\newcommand{\entete}{\rowcolor{primaire}}
+\newcommand{\badge}[2]{\tikz[baseline=(b.base)]\node[fill=#1,text=white,rounded corners=2pt,
+  inner sep=2pt,font=\scriptsize\bfseries](b){#2};}
+\newcommand{\prioE}{\badge{rouge}{Essentiel}}
+\newcommand{\prioI}{\badge{orange}{Important}}
+\newcommand{\prioS}{\badge{vert}{Souhaitable}}
+\newcommand{\respA}{\badge{coulA}{A}}
+\newcommand{\respB}{\badge{coulB}{B}}
+\newcommand{\respAB}{\badge{coulC}{A+B}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+\newsavebox{\encbox}
+\newcommand{\boiteinfo}[3]{% #1 couleur du filet, #2 fond, #3 contenu (boîte)
+  \par\smallskip\noindent
+  \tikz\node[fill=#2,inner xsep=11pt,inner ysep=7pt,outer sep=0pt,
+    path picture={\fill[#1](path picture bounding box.south west) rectangle
+      ([xshift=3pt]path picture bounding box.north west);}]{\usebox{#3}};%
+  \par\smallskip}
+\newenvironment{encadre}{\begin{lrbox}{\encbox}\begin{minipage}{\dimexpr\linewidth-22pt\relax}%
+  \setlength{\parskip}{4pt}}{\end{minipage}\end{lrbox}\boiteinfo{accent}{grisclair}{\encbox}}
+\newenvironment{alerte}{\begin{lrbox}{\encbox}\begin{minipage}{\dimexpr\linewidth-22pt\relax}%
+  \setlength{\parskip}{4pt}}{\end{minipage}\end{lrbox}\boiteinfo{orange}{orange!8}{\encbox}}
+
+\hypersetup{pdftitle={Cahier des charges — BikeFlow NYC},
+  pdfauthor={\etudiantA, \etudiantB},pdfsubject={Projet Big Data — M2 Data Science}}
+
+\AtEndDocument{\label{DernierePage}}
+
+% ============================================================================
+\begin{document}
+
+% ---------------------------------------------------------------- Page de garde
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[primaire] (current page.north west) rectangle ([yshift=-7.2cm]current page.north east);
+  \fill[accent] ([yshift=-7.2cm]current page.north west) rectangle ([yshift=-7.45cm]current page.north east);
+  \node[anchor=north west,text=white,font=\large,align=left] at ([xshift=2.3cm,yshift=-1.6cm]current page.north west)
+    {Université Moulay Ismail — Faculté des Sciences de Meknès\\[2pt]
+     \small Master 2 Data Science — Module Big Data};
+  \node[anchor=north west,text=white,align=left] at ([xshift=2.3cm,yshift=-3.6cm]current page.north west)
+    {\fontsize{30}{34}\selectfont\bfseries BikeFlow NYC\\[6pt]
+     \Large Pipeline Big Data batch et temps réel sur les données Citi Bike};
+\end{tikzpicture}
+
+\vspace*{7.2cm}
+
+{\fontsize{24}{28}\selectfont\bfseries\color{primaire} Cahier des charges}\\[4pt]
+{\large\color{coulC} Spécifications fonctionnelles et techniques}
+
+\vspace{1.2cm}
+
+\begin{encadre}
+\large\textbf{Question métier}\\[3pt]
+\textit{Quelles stations Citi Bike vont être vides ou pleines dans les 30 prochaines minutes ?}\\[3pt]
+\normalsize Objectif : anticiper le rééquilibrage des vélos entre les stations de New York.
+\end{encadre}
+
+\vspace{1cm}
+
+\begin{tabularx}{\textwidth}{@{}L{4.2cm}Y@{}}
+\textbf{Maîtrise d'ouvrage} & \encadrante, enseignante du module Big Data \\
+\textbf{Maîtrise d'œuvre} & \etudiantA{} (temps réel et service) — \etudiantB{} (batch, data lake et ML) \\
+\textbf{Version} & \versiondoc{} — document de référence \\
+\textbf{Date} & \datedoc \\
+\textbf{Durée du projet} & 4 semaines, du 14 décembre 2026 au 10 janvier 2027 \\
+\textbf{Statut} & Proposé pour validation \\
+\end{tabularx}
+
+\vfill
+{\small\color{coulC} Technologies : Hadoop HDFS 3.4 · Apache Spark 3.5 (batch, Structured Streaming, MLlib) ·
+Apache Kafka 4 (KRaft) · Apache Cassandra 5.0 · Streamlit · Docker Compose}
+\end{titlepage}
+
+% ---------------------------------------------------------------- Suivi du document
+\section*{Fiche de suivi du document}
+
+\begin{tabularx}{\textwidth}{L{3.2cm}Y}
+\toprule
+Titre & Cahier des charges — BikeFlow NYC \\
+Référence & BFN-CDC-001 \\
+Version & \versiondoc \\
+Rédacteurs & \etudiantA, \etudiantB \\
+Destinataire & \encadrante \\
+Documents associés & Plan de travail (\code{docs/plan.md}) ; description des données (\code{docs/description\_donnees.md}) \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{Historique des versions}
+\begin{tabularx}{\textwidth}{C{1.4cm}L{3cm}L{3.2cm}Y}
+\entete \tete{Version} & \tete{Date} & \tete{Auteur} & \tete{Modifications} \\
+0.1 & 11 décembre 2026 & \etudiantA & Plan initial (architecture, sources, analyses) \\
+\rowcolor{grisclair}
+1.0 & 13 décembre 2026 & \etudiantA, \etudiantB & Ajout de Kafka, des deux modèles MLlib, du benchmark Pandas/Spark ; mesure des volumes réels ; répartition T01–T28 ; machines de l'équipe \\
+\end{tabularx}
+
+\subsection*{Validation}
+\begin{tabularx}{\textwidth}{|L{4cm}|L{4.4cm}|Y|}
+\hline
+\entete \tete{Rôle} & \tete{Nom} & \tete{Date et visa} \\ \hline
+Maîtrise d'ouvrage & \encadrante & \rule{0pt}{1.3cm} \\ \hline
+Maîtrise d'œuvre & \etudiantA & \rule{0pt}{1.3cm} \\ \hline
+Maîtrise d'œuvre & \etudiantB & \rule{0pt}{1.3cm} \\ \hline
+\end{tabularx}
+
+\newpage
+\tableofcontents
+\newpage
+
+% ============================================================================
+\section{Présentation du projet}
+
+\subsection{Contexte}
+
+Citi Bike est le système de vélos en libre-service de New York, exploité par Lyft. Au 13 décembre 2026,
+le flux public de l'opérateur recense \textbf{2\,521 stations} et \textbf{75\,507 points d'ancrage}.
+Le réseau enregistre entre \textbf{1,2 et 5,4 millions de trajets par mois}, selon la saison.
+
+Le principal problème d'exploitation est le \textbf{déséquilibre des stations}. Le matin, les stations
+résidentielles se vident et celles des quartiers d'affaires se remplissent ; le soir, le mouvement s'inverse.
+Une station vide empêche de louer un vélo ; une station pleine empêche de le rendre. Des camions déplacent
+les vélos pour corriger ces écarts (rééquilibrage), mais leur action n'est efficace que si l'on sait
+\textbf{où intervenir avant que le problème n'apparaisse}.
+
+Toutes les données nécessaires sont publiques et gratuites : l'historique des trajets en fichiers mensuels,
+l'état des stations en temps réel (flux GBFS, mis à jour toutes les 60 secondes) et la météo (Open-Meteo).
+
+Le projet s'inscrit dans le module Big Data du Master 2 Data Science. Il doit permettre de pratiquer
+réellement les technologies du module : \textbf{Hadoop HDFS, Apache Spark, Apache Kafka et Apache Cassandra}.
+
+\subsection{Problématique}
+
+\begin{encadre}
+\textbf{Quelles stations vont être vides ou pleines dans les 30 prochaines minutes ?}
+\end{encadre}
+
+Pour y répondre, le système doit :
+\begin{enumerate}
+  \item \textbf{comprendre le passé} : analyser environ 134 millions de trajets (janvier 2024 – novembre 2026) ;
+  \item \textbf{observer le présent} : suivre l'état de chaque station minute par minute ;
+  \item \textbf{prévoir le futur proche} : prédire l'état de chaque station à 30 minutes ;
+  \item \textbf{restituer} : afficher le tout sur un tableau de bord avec une carte en direct.
+\end{enumerate}
+
+\subsection{Parties prenantes}
+
+\begin{tabularx}{\textwidth}{L{3.6cm}L{4.2cm}Y}
+\entete \tete{Partie prenante} & \tete{Rôle} & \tete{Attentes} \\
+\encadrante & Maîtrise d'ouvrage, évaluation & Pratique réelle de HDFS, Spark, Kafka et Cassandra ; choix justifiés ; démonstration fonctionnelle \\
+\rowcolor{grisclair}
+\etudiantA{} (Mac) & Maîtrise d'œuvre : temps réel et service & Chaîne GBFS $\rightarrow$ Kafka $\rightarrow$ Spark Streaming $\rightarrow$ Cassandra $\rightarrow$ Streamlit \\
+\etudiantB{} (ZenBook) & Maîtrise d'œuvre : batch, data lake et ML & Chaîne S3 $\rightarrow$ HDFS $\rightarrow$ Spark $\rightarrow$ MLlib $\rightarrow$ Cassandra \\
+\rowcolor{grisclair}
+Utilisateur cible (fictif) & Régulateur du rééquilibrage & Savoir quelles stations traiter en priorité dans la prochaine demi-heure \\
+\end{tabularx}
+
+% ============================================================================
+\section{Objectifs et périmètre}
+
+\subsection{Objectifs fonctionnels}
+
+\begin{tabularx}{\textwidth}{C{1.1cm}L{5.6cm}Y}
+\entete \tete{Réf.} & \tete{Objectif} & \tete{Résultat attendu} \\
+OBJ-1 & Stocker l'historique des trajets dans HDFS & Data lake en trois zones (bronze, silver, gold), Parquet à partir de silver \\
+\rowcolor{grisclair}
+OBJ-2 & Nettoyer, agréger et analyser les trajets avec Spark & Heures et stations de pointe, abonnés et occasionnels, vélos électriques, effet de la météo \\
+OBJ-3 & Ingérer l'état des stations en temps réel & Producteur GBFS $\rightarrow$ Kafka $\rightarrow$ Spark Structured Streaming \\
+\rowcolor{grisclair}
+OBJ-4 & Servir les résultats & Cassandra, avec une table conçue pour chaque requête \\
+OBJ-5 & Prévoir le flux net horaire par station & Modèle 1 : régression MLlib entraînée sur l'historique \\
+\rowcolor{grisclair}
+OBJ-6 & Prévoir les stations vides ou pleines à 30 min & Modèle 2 : classification MLlib entraînée sur les snapshots GBFS et appliquée en continu \\
+OBJ-7 & Restituer & Tableau de bord Streamlit avec carte en direct, alertes, prédictions et analyses \\
+\rowcolor{grisclair}
+OBJ-8 & Démontrer l'intérêt du Big Data & Benchmark Pandas contre Spark sur la même agrégation, à volume croissant \\
+\end{tabularx}
+
+\subsection{Objectifs pédagogiques}
+\begin{itemize}
+  \item Chaque membre du binôme doit pouvoir expliquer \textbf{toutes} les briques de la chaîne devant l'enseignante.
+  \item Chaque choix technique est justifié en une ou deux phrases ; ces justifications alimentent le rapport.
+  \item Le travail avance par étapes : d'abord un produit minimum qui fonctionne de bout en bout (MVP), ensuite le Machine Learning et les extensions.
+\end{itemize}
+
+\subsection{Périmètre}
+
+\begin{tabularx}{\textwidth}{Y|Y}
+\textbf{\color{vert}Inclus} & \textbf{\color{rouge}Exclu (extensions possibles)} \\ \hline
+\begin{itemize}[leftmargin=1.1em]
+  \item Trajets de New York, janvier 2024 – novembre 2026 (35 fichiers mensuels, 24,4~Go compressés).
+  \item Flux GBFS 2.3 : \code{station\_information}, \code{station\_status}, \code{system\_regions}.
+  \item Météo horaire Open-Meteo (historique et actuelle).
+  \item Exécution locale complète sous Docker Compose, sans service payant.
+\end{itemize}
+&
+\begin{itemize}[leftmargin=1.1em]
+  \item Fichiers 2013–2023 (ancien schéma jusqu'en 2021).
+  \item Fichiers de Jersey City (\code{JC-AAAAMM-...}), publiés à part.
+  \item Optimisation des tournées de camions : le projet s'arrête à la prédiction.
+  \item Déploiement cloud, haute disponibilité, cluster multi-nœuds réel.
+\end{itemize}
+\end{tabularx}
+
+\subsection{Hypothèses}
+\begin{itemize}
+  \item Les sources restent accessibles et gratuites pendant toute la durée du projet.
+  \item Le Mac reste allumé et connecté pendant au moins deux semaines pour collecter les snapshots du modèle 2.
+  \item Les deux machines sont sur le même réseau local lors des échanges de données et de la démonstration.
+\end{itemize}
+
+% ============================================================================
+\section{Description des données}
+
+Les volumes ci-dessous ont été mesurés le 13 décembre 2026 directement sur les sources : liste du bucket S3,
+lecture à distance du répertoire de chaque archive et comptage exact des lignes des mois douteux.
+Le détail mois par mois figure en \hyperref[annexe:volumes]{annexe A}.
+
+\subsection{Sources}
+
+\begin{tabularx}{\textwidth}{L{2.6cm}L{3.5cm}L{2.4cm}Y}
+\entete \tete{Source} & \tete{Contenu} & \tete{Fréquence} & \tete{Accès} \\
+Trajets Citi Bike & Une ligne par trajet, 13 colonnes & Mensuelle & \url{https://s3.amazonaws.com/tripdata/} \\
+\rowcolor{grisclair}
+GBFS 2.3 & Référentiel et état des stations (JSON) & 60 secondes & \url{https://gbfs.citibikenyc.com/gbfs/2.3/gbfs.json} \\
+Open-Meteo & Météo horaire de New York & Horaire & \url{https://archive-api.open-meteo.com/v1/archive} \\
+\end{tabularx}
+
+\subsection{Historique des trajets}
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\entete \tete{Année} & \tete{Mois} & \tete{Zip} & \tete{CSV} & \tete{Trajets} \\
+2024 & 12 & 8,66 Go & 8,66 Go & $\approx$ 44,3 M \\
+\rowcolor{grisclair}
+2025 & 12 & 8,93 Go & 8,93 Go & $\approx$ 45,8 M \\
+2026 & 11 & 6,82 Go & 8,60 Go & $\approx$ 44,0 M \\
+\midrule
+\textbf{Total} & \textbf{35} & \textbf{24,4 Go} & \textbf{26,2 Go} & \textbf{$\approx$ 134 M} \\
+\end{tabular}
+\end{center}
+
+Les 35 mois partagent le même schéma de 13 colonnes : \code{ride\_id}, \code{rideable\_type},
+\code{started\_at}, \code{ended\_at}, \code{start\_station\_name}, \code{start\_station\_id},
+\code{end\_station\_name}, \code{end\_station\_id}, \code{start\_lat}, \code{start\_lng}, \code{end\_lat},
+\code{end\_lng}, \code{member\_casual}. Chaque mois est livré en 2 à 6 fichiers CSV (149 au total).
+La fréquentation varie d'un facteur 4 entre l'hiver (1,2 à 2,1~M trajets par mois) et l'été ou le début de l'automne (4,7 à 5,4~M).
+
+\begin{alerte}
+\textbf{Mois de 2026 jugés suspects (avril, octobre, novembre) : ils sont complets.}
+Leurs archives sont 3 à 6 fois plus petites que les autres parce que Citi Bike les a réellement compressées,
+alors que les autres mois sont stockés sans compression. Le comptage exact le confirme :
+avril 2026 = \textbf{3\,860\,371} trajets sur 30 jours ; octobre 2026 = \textbf{5\,088\,365} trajets sur 31 jours ;
+novembre 2026 = \novembre.
+Deux changements de format sont à gérer : les CSV sont nommés \code{-partN.csv}, et depuis octobre 2026,
+\code{ride\_id} est un entier de 19 chiffres au lieu de 16 caractères hexadécimaux.
+\end{alerte}
+
+\subsection{Flux temps réel GBFS}
+
+\begin{tabularx}{\textwidth}{L{3.2cm}Y}
+\entete \tete{Flux} & \tete{Champs utilisés} \\
+\code{station\_information} & \code{station\_id} (UUID), \code{short\_name} (clé de jointure avec les trajets, ex.~\code{6560.01}), \code{name}, \code{lat}, \code{lon}, \code{capacity}, \code{region\_id} \\
+\rowcolor{grisclair}
+\code{station\_status} & \code{num\_bikes\_available}, \code{num\_ebikes\_available}, \code{num\_docks\_available}, vélos et places hors service, \code{is\_installed}, \code{is\_renting}, \code{is\_returning}, \code{last\_reported} \\
+\end{tabularx}
+
+Instantané du 13 décembre 2026 : 2\,484 stations en service, dont \textbf{266 vides} et \textbf{173 pleines}.
+Un instantané pèse environ 1,08~Mo, soit environ 1,5~Go de JSON par jour et environ 3,6~millions
+d'enregistrements par jour (une ligne par station et par minute).
+
+\subsection{Météo}
+Variables horaires retenues : température à 2~m (\textdegree C), précipitations, pluie, neige, vent à 10~m,
+code météo WMO. Les données sont demandées en heure de New York, comme les trajets.
+
+% ============================================================================
+\section{Architecture cible}
+
+\subsection{Vue d'ensemble}
+
+L'architecture suit le modèle \textbf{Lambda} : une couche batch traite l'historique, une couche « vitesse »
+traite le flux en direct. Les deux écrivent dans HDFS et sont servies par Cassandra. La détection des alertes
+(EF-T5) combine les deux couches : c'est le point fort de la démonstration.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  boite/.style={draw=#1,fill=#1!8,rounded corners=3pt,minimum width=5.1cm,minimum height=1.05cm,align=center,line width=0.7pt},
+  boite/.default=primaire,
+  fleche/.style={-{Stealth[length=2.4mm]},line width=0.8pt,color=coulC},
+  couche/.style={font=\footnotesize\bfseries,color=coulC,anchor=east}
+]
+% colonne batch
+\node[boite=coulB] (s1) at (0,0) {\textbf{Trajets Citi Bike} (S3)\\\footnotesize 35 zips mensuels, 24,4 Go};
+\node[boite=coulB,below=0.55cm of s1] (i1) {\textbf{ingest\_trips.py}, \textbf{ingest\_weather.py}\\\footnotesize téléchargement, \texttt{hdfs dfs -put}};
+\node[boite=coulB,below=0.55cm of i1] (h1) {\textbf{HDFS} bronze / silver / gold\\\footnotesize CSV brut $\rightarrow$ Parquet partitionné};
+\node[boite=coulB,below=0.55cm of h1] (p1) {\textbf{Spark batch + MLlib}\\\footnotesize nettoyage, agrégats, modèles 1 et 2};
+% colonne temps réel
+\node[boite=coulA] (s2) at (6.6,0) {\textbf{Flux GBFS 2.3}\\\footnotesize \texttt{station\_status} toutes les 60 s};
+\node[boite=coulA,below=0.55cm of s2] (i2) {\textbf{gbfs\_producer.py} $\rightarrow$ \textbf{Kafka}\\\footnotesize topic \texttt{gbfs.station\_status}, KRaft};
+\node[boite=coulA,below=0.55cm of i2] (h2) {\textbf{HDFS} bronze/gbfs\\\footnotesize archive des snapshots (Parquet)};
+\node[boite=coulA,below=0.55cm of h2] (p2) {\textbf{Spark Structured Streaming}\\\footnotesize remplissage, alertes 15 min, scoring};
+% service
+\node[boite=primaire,minimum width=11.7cm,below=0.75cm of $(p1.south)!0.5!(p2.south)$] (c) {\textbf{Cassandra} — keyspace \texttt{bikeflow}\\\footnotesize une table par requête : état en direct, historique 7 j, alertes, prédictions, profils, résumés};
+\node[boite=accent,below=0.55cm of c] (d) {\textbf{Streamlit}\\\footnotesize carte pydeck, alertes, analyses};
+% flèches
+\draw[fleche] (s1)--(i1); \draw[fleche] (i1)--(h1); \draw[fleche] (h1)--(p1);
+\draw[fleche] (s2)--(i2); \draw[fleche] (i2.east) -- ++(0.45,0) |- node[pos=0.25,right,font=\scriptsize]{lecture} (p2.east);
+\draw[fleche] (p2.north) -- node[right,font=\scriptsize]{archive} (h2.south);
+\draw[fleche] (p1.south)--(p1.south|-c.north);
+\draw[fleche] (p2.south)--(p2.south|-c.north);
+\draw[fleche,dashed] (h2.west)--node[above,font=\scriptsize]{snapshots}(h1.east);
+\draw[fleche,dashed] (p1.east)--node[below,font=\scriptsize,align=center]{modèle 2\\profils}(p2.west);
+\draw[fleche] (c)--(d);
+% couches
+\node[couche] at ($(s1.west)+(-0.25,0)$) {Sources};
+\node[couche] at ($(i1.west)+(-0.25,0)$) {Ingestion};
+\node[couche] at ($(h1.west)+(-0.25,0)$) {Stockage};
+\node[couche] at ($(p1.west)+(-0.25,0)$) {Traitement};
+\node[couche] at ($(c.west)+(-0.25,0)$) {Service};
+\node[couche] at ($(d.west)+(-3.55,0)$) {Restitution};
+% titres de colonnes
+\node[font=\footnotesize\bfseries,color=coulB,above=0.15cm of s1] {Couche batch — \etudiantB};
+\node[font=\footnotesize\bfseries,color=coulA,above=0.15cm of s2] {Couche temps réel — \etudiantA};
+\end{tikzpicture}
+\caption{Architecture Lambda de BikeFlow NYC}
+\end{figure}
+
+\subsection{Justification des choix techniques}
+
+\begin{tabularx}{\textwidth}{L{3.1cm}Y}
+\entete \tete{Brique} & \tete{Pourquoi ce choix} \\
+HDFS & Stockage distribué lu nativement par Spark. Les zones bronze, silver et gold séparent la donnée brute (que l'on peut rejouer) de la donnée propre et des agrégats. \\
+\rowcolor{grisclair}
+Parquet & Format en colonnes, compressé et typé : Spark ne lit que les colonnes utiles et ignore les partitions inutiles, ce qui est bien plus rapide que de relire le CSV. \\
+Spark batch & 26~Go de CSV et environ 134~millions de lignes ne tiennent pas en mémoire avec Pandas sur un ordinateur portable. Spark découpe le travail en partitions et déborde sur disque si besoin. \\
+\rowcolor{grisclair}
+Kafka (KRaft) & Découple la collecte du traitement : si Spark s'arrête, les messages restent dans Kafka et sont relus à partir des offsets enregistrés. Le mode KRaft supprime la dépendance à ZooKeeper. \\
+Spark Structured Streaming & Même API DataFrame que le batch ; fenêtres temporelles et watermark pour les alertes ; checkpoints pour reprendre après une panne. \\
+\rowcolor{grisclair}
+Cassandra & Écritures très rapides (un upsert par station chaque minute), lecture par clé en quelques millisecondes, durée de vie (TTL) native pour l'historique glissant. \\
+Spark MLlib & Entraînement distribué directement sur les données du data lake ; le même \code{PipelineModel} sert à l'entraînement et au scoring en streaming. \\
+\rowcolor{grisclair}
+Streamlit & Application web écrite entièrement en Python, avec cartes pydeck : rapide à construire pour une démonstration. \\
+Docker Compose & Même pile sur les deux machines, lancée par une seule commande ; uniquement des images officielles. \\
+\end{tabularx}
+
+% ============================================================================
+\section{Exigences fonctionnelles}
+
+Chaque exigence porte un identifiant unique, une priorité et un responsable.
+\prioE{} = indispensable au MVP ; \prioI{} = attendu dans la version finale ; \prioS{} = extension si le temps le permet.
+\respA{} = \etudiantA, \respB{} = \etudiantB, \respAB{} = binôme.
+
+\subsection{Ingestion batch (EF-B)}
+\begin{longtable}{L{1.3cm}L{10.05cm}C{1.9cm}C{1.1cm}}
+\entete \tete{Réf.} & \tete{Exigence} & \tete{Priorité} & \tete{Resp.} \\ \endhead
+EF-B1 & \code{ingest\_trips.py} télécharge les archives de 202401 à 202611 \textbf{un mois à la fois} : téléchargement, décompression, \code{hdfs dfs -put}, puis suppression des fichiers locaux. & \prioE & \respB \\
+EF-B2 & Tous les CSV d'une archive sont lus, quel que soit leur nom (\code{\_N.csv} ou \code{-partN.csv}). & \prioE & \respB \\
+EF-B3 & Les fichiers bruts sont rangés dans \code{/bikeflow/bronze/trips/year=AAAA/month=MM/}. & \prioE & \respB \\
+EF-B4 & Un manifeste enregistre, pour chaque mois, les fichiers, les octets, le nombre de lignes et la date d'ingestion. Le script est idempotent : un mois déjà ingéré est ignoré. & \prioI & \respB \\
+EF-B5 & \code{ingest\_weather.py} récupère la météo horaire du 1\textsuperscript{er} janvier 2024 au 30 novembre 2026 et l'écrit dans \code{/bikeflow/bronze/weather/}. & \prioI & \respB \\
+\end{longtable}
+
+\subsection{Nettoyage et data lake (EF-S)}
+\begin{longtable}{L{1.3cm}L{10.05cm}C{1.9cm}C{1.1cm}}
+\entete \tete{Réf.} & \tete{Exigence} & \tete{Priorité} & \tete{Resp.} \\ \endhead
+EF-S1 & Lecture avec un schéma explicite (pas d'inférence) ; timestamps typés ; identifiants de station lus en \textbf{texte} (en nombre, \code{6560.10} deviendrait \code{6560.1}). & \prioE & \respB \\
+EF-S2 & Rejet des doublons de \code{ride\_id}, des durées négatives, nulles ou supérieures à 24~h, des stations de départ manquantes et des coordonnées hors de New York. Chaque rejet est compté par motif dans une table de qualité. & \prioE & \respB \\
+EF-S3 & Colonnes dérivées : durée en minutes, distance (haversine, fonctions SQL natives, sans UDF), date, heure, jour de semaine, week-end, jour férié. & \prioE & \respB \\
+EF-S4 & Zone silver en Parquet compressé, partitionnée par année et par mois. & \prioE & \respB \\
+EF-S5 & Référentiel des stations : correspondance entre \code{short\_name} (trajets) et \code{station\_id} (UUID du flux temps réel). & \prioE & \respB \\
+\end{longtable}
+
+\subsection{Analyses batch (EF-A)}
+\begin{longtable}{L{1.3cm}L{5.8cm}L{4.0cm}C{1.9cm}C{1.1cm}}
+\entete \tete{Réf.} & \tete{Question} & \tete{Technique Spark} & \tete{Priorité} & \tete{Resp.} \\ \endhead
+EF-A1 & À quelles heures et quels jours roule-t-on ? Abonnés contre occasionnels, mois par mois. & \code{groupBy}, \code{pivot} & \prioE & \respB \\
+EF-A2 & Quelles sont les 20 stations et les 20 trajets les plus fréquentés chaque mois ? & agrégation + \code{row\_number()} sur fenêtre & \prioE & \respB \\
+EF-A3 & Quelles stations perdent ou gagnent des vélos (flux net par station, jour et heure) ? & deux agrégations jointes & \prioE & \respB \\
+EF-A4 & Comment les vélos électriques changent-ils l'usage (part, durée, distance, évolution 2024–2026) ? & colonnes dérivées & \prioI & \respB \\
+EF-A5 & La météo change-t-elle la demande (pluie, température) ? & jointure trajets $\times$ météo & \prioI & \respB \\
+\end{longtable}
+
+\subsection{Traitement temps réel (EF-T)}
+\begin{longtable}{L{1.3cm}L{10.05cm}C{1.9cm}C{1.1cm}}
+\entete \tete{Réf.} & \tete{Exigence} & \tete{Priorité} & \tete{Resp.} \\ \endhead
+EF-T1 & \code{gbfs\_producer.py} lit \code{gbfs.json} pour trouver les URLs des sous-flux (aucune URL codée en dur), interroge \code{station\_status} toutes les 60~s et \code{station\_information} toutes les heures. & \prioE & \respA \\
+EF-T2 & Publication dans Kafka : topic \code{gbfs.station\_status} (un message par station, clé = \code{station\_id}, 3 partitions, compression zstd, rétention 3 jours) et topic compacté \code{gbfs.station\_information}. Un instantané déjà publié n'est pas republié. & \prioE & \respA \\
+EF-T3 & \code{stream\_status.py} lit Kafka, décode le JSON avec un schéma explicite, joint le référentiel des stations et calcule le taux de remplissage, ainsi que les indicateurs « vide » (0 vélo) et « pleine » (0 place). & \prioE & \respA \\
+EF-T4 & À chaque micro-batch : mise à jour de l'état courant, ajout à l'historique (TTL 7 jours) et archivage brut en Parquet dans HDFS. & \prioE & \respA \\
+EF-T5 & Alertes : une fenêtre de 15 minutes avec watermark détecte les stations vides ou pleines depuis au moins 15 minutes. Chaque alerte est enrichie du flux net habituel de la station à cette heure (issu du batch). & \prioI & \respA \\
+EF-T6 & Le traitement reprend sans perte ni doublon après un redémarrage (checkpoint et écritures idempotentes). & \prioE & \respA \\
+\end{longtable}
+
+\subsection{Machine Learning (EF-M)}
+
+\subsubsection*{Modèle 1 — flux net horaire par station (régression)}
+\begin{longtable}{L{1.3cm}L{10.05cm}C{1.9cm}C{1.1cm}}
+\entete \tete{Réf.} & \tete{Exigence} & \tete{Priorité} & \tete{Resp.} \\ \endhead
+EF-M1 & Cible : flux net (arrivées $-$ départs) par station, date et heure. & \prioI & \respB \\
+EF-M2 & Variables : heure, jour de semaine, mois, jour férié, capacité, coordonnées, flux net moyen historique de la station à cette heure, température, précipitations. & \prioI & \respB \\
+EF-M3 & Algorithmes : \code{GBTRegressor} comparé à \code{LinearRegression} et à une référence « moyenne historique ». & \prioI & \respB \\
+EF-M4 & Validation temporelle : apprentissage de janvier 2024 à juin 2026, test de juillet à novembre 2026. Aucun découpage aléatoire. Métriques : MAE, RMSE, R\textsuperscript{2}. & \prioI & \respB \\
+\end{longtable}
+
+\subsubsection*{Modèle 2 — station vide ou pleine dans 30 minutes (classification)}
+\begin{longtable}{L{1.3cm}L{10.05cm}C{1.9cm}C{1.1cm}}
+\entete \tete{Réf.} & \tete{Exigence} & \tete{Priorité} & \tete{Resp.} \\ \endhead
+EF-M5 & Jeu de données construit à partir des snapshots GBFS archivés (environ 3,6~M lignes par jour). La collecte démarre dès la semaine 1 pour disposer d'au moins deux semaines. & \prioE & \respA \\
+EF-M6 & Cible à l'instant $t$ : état à $t+30$~min parmi \{normal, vide, pleine\}. Variables : vélos, places, taux de remplissage, variations sur 10, 20 et 30 minutes, heure, jour, capacité, profil historique, météo. & \prioE & \respA \\
+EF-M7 & Algorithmes : \code{GBTClassifier} ou \code{RandomForestClassifier}, avec pondération des classes minoritaires. Référence : persistance (« l'état dans 30 min est l'état actuel »). & \prioE & \respB \\
+EF-M8 & Métriques : rappel, précision et F1 des classes « vide » et « pleine », aire sous la courbe précision-rappel, matrice de confusion. Le rappel prime : rater une station qui va se vider coûte plus cher qu'une fausse alerte. & \prioE & \respB \\
+EF-M9 & Le modèle sauvegardé dans HDFS est chargé par le streaming et appliqué à chaque micro-batch ; les résultats alimentent la table des prédictions. & \prioI & \respA \\
+\end{longtable}
+
+\subsection{Tableau de bord (EF-D)}
+\begin{longtable}{L{1.3cm}L{10.05cm}C{1.9cm}C{1.1cm}}
+\entete \tete{Réf.} & \tete{Exigence} & \tete{Priorité} & \tete{Resp.} \\ \endhead
+EF-D1 & Carte en direct (pydeck) : couleur selon le taux de remplissage, rafraîchissement toutes les 60~s, filtre par quartier. & \prioE & \respA \\
+EF-D2 & Page « Alertes et prédictions » : stations qui seront vides ou pleines dans 30 minutes, triées par probabilité, avec l'historique de la station sélectionnée sur 24~h. & \prioI & \respA \\
+EF-D3 & Page « Analyses historiques » : heures de pointe, abonnés et occasionnels, vélos électriques, trajets les plus fréquentés, effet de la météo. & \prioI & \respA \\
+EF-D4 & Page « Big Data » : résultats du benchmark Pandas/Spark et métriques des modèles. & \prioI & \respA \\
+\end{longtable}
+
+\subsection{Benchmark Pandas contre Spark (EF-P)}
+\begin{longtable}{L{1.3cm}L{10.05cm}C{1.9cm}C{1.1cm}}
+\entete \tete{Réf.} & \tete{Exigence} & \tete{Priorité} & \tete{Resp.} \\ \endhead
+EF-P1 & Même agrégation (trajets par station et par heure) sur 1, 3, 6, 12 puis 35 mois, avec Pandas puis avec Spark. & \prioI & \respB \\
+EF-P2 & Mesure du temps total et de la mémoire maximale, dans des conditions documentées (machine, mémoire, cœurs, format lu). Le volume à partir duquel Pandas échoue ou s'effondre est le résultat principal. & \prioI & \respB \\
+\end{longtable}
+
+% ============================================================================
+\section{Modèle de données Cassandra}
+
+Keyspace \code{bikeflow}, stratégie \code{SimpleStrategy}, facteur de réplication 1 (un seul nœud).
+Cassandra impose de concevoir les tables \textbf{à partir des requêtes} : chaque table répond à une seule requête
+du tableau de bord, par sa clé de partition. Aucune requête n'utilise \code{ALLOW FILTERING}.
+
+\begin{longtable}{L{3.6cm}L{2.5cm}L{2.5cm}L{5.4cm}}
+\entete \tete{Table} & \tete{Partition} & \tete{Clustering} & \tete{Requête servie (écrite par)} \\ \endhead
+\code{station\_info} & \code{station\_id} & — & Nom, position, capacité, \code{short\_name} (A) \\
+\rowcolor{grisclair}
+\code{station\_status\_live} & \code{station\_id} & — & État courant, une ligne par station écrasée chaque minute (A) \\
+\code{station\_status\_history} & \code{(station\_id, day)} & \code{ts DESC} & Évolution sur 7 jours, TTL 604\,800~s (A) \\
+\rowcolor{grisclair}
+\code{station\_alerts} & \code{day} & \code{ts DESC, station\_id} & Alertes de la journée (A) \\
+\code{station\_predictions} & \code{station\_id} & — & Dernière prédiction à 30 min et probabilités (A) \\
+\rowcolor{grisclair}
+\code{station\_hourly\_profile} & \code{station\_id} & \code{weekday, hour} & Départs, arrivées et flux net moyens (B) \\
+\code{daily\_summary} & \code{year\_month} & \code{day} & Trajets par jour, parts abonnés et électriques, durée, météo (B) \\
+\rowcolor{grisclair}
+\code{top\_routes} & \code{year\_month} & \code{rank} & 20 trajets les plus fréquentés du mois (B) \\
+\code{net\_flow\_forecast} & \code{(station\_id, day)} & \code{hour} & Prévisions du modèle 1 (B) \\
+\rowcolor{grisclair}
+\code{benchmark\_results} & \code{engine} & \code{rows} & Temps et mémoire Pandas/Spark (B) \\
+\end{longtable}
+
+% ============================================================================
+\section{Exigences non fonctionnelles}
+
+\begin{longtable}{L{1.4cm}L{4.4cm}L{8.2cm}}
+\entete \tete{Réf.} & \tete{Exigence} & \tete{Cible mesurable} \\ \endhead
+ENF-1 & Latence de bout en bout & Moins de 2 minutes entre la publication GBFS et l'affichage \\
+\rowcolor{grisclair}
+ENF-2 & Fraîcheur de la carte & Rafraîchissement toutes les 60 secondes au plus \\
+ENF-3 & Temps de réponse Cassandra & Moins de 100 ms par requête du tableau de bord \\
+\rowcolor{grisclair}
+ENF-4 & Tolérance aux pannes & Après un arrêt de 5 minutes du streaming : ni perte, ni doublon \\
+ENF-5 & Reproductibilité & Un clone neuf du dépôt + \code{docker compose up -d} + le README suffisent à relancer le MVP \\
+\rowcolor{grisclair}
+ENF-6 & Qualité des données & \code{count(silver) + rejets = count(bronze)} pour chaque mois \\
+ENF-7 & Coût & 0~\euro{} : sources publiques sans clé, logiciels libres, images Docker officielles \\
+\rowcolor{grisclair}
+ENF-8 & Hygiène du dépôt & Jamais de \code{data/}, \code{*.zip}, \code{*.csv}, \code{*.parquet}, checkpoints ni secrets dans Git \\
+ENF-9 & Documentation & Chaque script commence par un commentaire : rôle, entrées, sorties, commande de lancement \\
+\end{longtable}
+
+% ============================================================================
+\section{Contraintes}
+
+\subsection{Contraintes logicielles}
+
+\begin{longtable}{L{2.9cm}L{6.1cm}L{5cm}}
+\entete \tete{Composant} & \tete{Version / image Docker} & \tete{Contrainte} \\ \endhead
+Spark & 3.5.x — \code{apache/spark:3.5.x-}\allowbreak\code{scala2.12-java17-}\allowbreak\code{python3-ubuntu} & \textbf{Pas Spark 4} : le connecteur Cassandra 3.5.1 ne supporte que Spark 3.5 \\
+\rowcolor{grisclair}
+Spark–Kafka & \code{spark-sql-kafka-0-10\_2.12} & Exactement la même version que Spark, Scala 2.12 \\
+Spark–Cassandra & \code{spark-cassandra-}\allowbreak\code{connector\_2.12:3.5.1} & — \\
+\rowcolor{grisclair}
+Hadoop HDFS & 3.4.x — \code{apache/hadoop:3.4.x} & Image amd64 uniquement : émulée sur le Mac (\code{platform: linux/amd64}), native sur le ZenBook \\
+Kafka & 4.x — \code{apache/kafka:4.x} & Mode KRaft, sans ZooKeeper \\
+\rowcolor{grisclair}
+Cassandra & 5.0.x — \code{cassandra:5.0.x} & \code{MAX\_HEAP\_SIZE} limité ; pas de version 6.0 (alpha) \\
+Python & 3.12 — \code{python:3.12-slim} & Producteur, Streamlit, pydeck, cassandra-driver, requests \\
+\rowcolor{grisclair}
+Images & Officielles uniquement & \textbf{Pas d'images Bitnami} (plus gratuites depuis 2025) \\
+\end{longtable}
+Les versions exactes sont figées dans \code{docker-compose.yml} à la tâche T02 et ne changent plus ensuite.
+
+\subsection{Contraintes matérielles}
+
+\begin{tabularx}{\textwidth}{L{3.4cm}YY}
+\entete & \tete{Machine A — \etudiantA} & \tete{Machine B — \etudiantB} \\
+Modèle & Apple MacBook Pro M4 Pro & Asus ZenBook \\
+\rowcolor{grisclair}
+Processeur & Apple M4 Pro (arm64) & Intel Core i7 10\textsuperscript{e} génération (amd64) \\
+Mémoire & 24~Go & 16~Go \\
+\rowcolor{grisclair}
+Stockage & 100~Go libres au minimum & 1~To \\
+GPU & intégré & NVIDIA 2~Go (non utilisé : Spark MLlib calcule sur le processeur) \\
+\rowcolor{grisclair}
+Système & macOS, Docker Desktop & Windows, WSL2 et Docker Desktop \\
+Budget Docker & 12 à 14~Go & 10~Go (fixé dans \code{.wslconfig}) \\
+\rowcolor{grisclair}
+Spark worker & 6~Go, 6 cœurs & 5~Go, 4 cœurs \\
+Cassandra & \code{MAX\_HEAP\_SIZE=2G} & \code{MAX\_HEAP\_SIZE=1G} (tests seulement) \\
+\rowcolor{grisclair}
+HDFS & Émulé (Rosetta), plus lent & Natif \\
+Rôle d'exécution & Temps réel 24~h/24, Cassandra de démonstration, démonstration finale & Batch complet sur les 35 mois, entraînement des modèles \\
+\end{tabularx}
+
+\medskip
+\textbf{Échanges entre machines} (même réseau local) : les agrégats gold sont écrits dans le Cassandra du Mac
+(port 9042) ou copiés en Parquet ; les snapshots GBFS archivés passent du Mac au ZenBook pour l'entraînement
+du modèle 2 ; les modèles entraînés reviennent sur le Mac.
+
+\subsection{Contraintes de calendrier}
+Quatre semaines, du 14 décembre 2026 au 10 janvier 2027, qui incluent les fêtes de fin d'année. Le MVP de
+bout en bout est donc visé dès la fin de la semaine 2.
+
+% ============================================================================
+\section{Organisation du projet}
+
+\subsection{Répartition des rôles}
+
+Chaque étudiant possède une tranche complète de la chaîne, qui traverse Spark, HDFS et Cassandra : chacun peut
+donc expliquer toute la pile. Le temps réel doit tourner sans interruption pour accumuler les snapshots : il est
+confié au Mac. Le batch demande surtout du disque et de longs calculs : le ZenBook (1~To, HDFS natif) s'en charge.
+
+\begin{tabularx}{\textwidth}{L{3cm}YY}
+\entete & \tete{\etudiantA{} — temps réel et service} & \tete{\etudiantB{} — batch, data lake et ML} \\
+Infrastructure & Dépôt Git, \code{docker-compose.yml}, topics Kafka & Variante ZenBook de la pile, WSL2 \\
+\rowcolor{grisclair}
+Ingestion & Producteur GBFS $\rightarrow$ Kafka & Trajets et météo $\rightarrow$ HDFS bronze \\
+Spark & Structured Streaming, alertes, scoring & Nettoyage, agrégats gold, analyses, benchmark \\
+\rowcolor{grisclair}
+Machine Learning & Jeu de données du modèle 2, intégration en streaming & Entraînement et évaluation des modèles 1 et 2 \\
+Cassandra & Tables temps réel et prédictions & Tables batch \\
+\rowcolor{grisclair}
+Restitution & Tableau de bord Streamlit & Graphiques d'analyse du rapport \\
+\end{tabularx}
+
+\textbf{Interfaces entre les deux étudiants}, à figer en semaine 1 : schéma Cassandra ; référentiel
+\code{short\_name}~$\leftrightarrow$~UUID ; table \code{station\_hourly\_profile} (produite par B, lue par A) ;
+format des snapshots archivés (produits par A, lus par B) ; modèle 2 (entraîné par B, chargé par A).
+
+\subsection{Découpage en tâches}
+
+\begin{longtable}{C{0.9cm}L{7.55cm}C{1.1cm}C{0.95cm}L{2.2cm}C{1.0cm}}
+\entete \tete{ID} & \tete{Tâche} & \tete{Resp.} & \tete{Sem.} & \tete{Dépend de} & \tete{Jours} \\ \endhead
+\multicolumn{6}{l}{\textbf{\color{primaire}Semaine 1 — Fondations}} \\
+T01 & Dépôt Git, arborescence, \code{.gitignore}, README initial & \respA & 1 & — & 0,5 \\
+T02 & \code{docker-compose.yml} (HDFS, Spark, Kafka, Cassandra, application), versions figées & \respA & 1 & T01 & 1,5 \\
+T03 & Pile sur le ZenBook : variante Compose, \code{.wslconfig}, notes WSL2 & \respB & 1 & T02 & 1 \\
+T04 & Schéma Cassandra \code{schema.cql} (10 tables) & \respAB & 1 & T02 & 0,5 \\
+T05 & Contrat de données : schémas silver, messages Kafka, snapshots, chemins HDFS & \respAB & 1 & — & 0,5 \\
+T06 & \code{ingest\_trips.py} : 35 mois vers HDFS bronze, manifeste, idempotence & \respB & 1–2 & T02 & 1,5 \\
+T15 & \code{gbfs\_producer.py} vers Kafka, lancé en continu & \respA & 1 & T02 & 1 \\
+T16 & Configuration des topics Kafka (partitions, rétention, compaction) & \respA & 1 & T02 & 0,5 \\
+\multicolumn{6}{l}{\textbf{\color{primaire}Semaine 2 — MVP de bout en bout}} \\
+T07 & Contrôle qualité bronze : lignes par mois et par jour, anomalies de format & \respB & 2 & T06 & 0,5 \\
+T08 & \code{clean\_trips.py} : bronze $\rightarrow$ silver & \respB & 2 & T05, T06 & 1,5 \\
+T09 & Référentiel des stations \code{short\_name} $\leftrightarrow$ UUID & \respB & 2 & T08, T15 & 0,5 \\
+T10 & \code{batch\_analytics.py} : tables gold & \respB & 2 & T08 & 1,5 \\
+T13 & \code{batch\_to\_cassandra.py} : gold $\rightarrow$ Cassandra & \respB & 2 & T04, T10 & 0,5 \\
+T17 & \code{stream\_status.py} : lecture Kafka, jointure, indicateurs & \respA & 2 & T05, T15 & 1,5 \\
+T18 & Écritures \code{foreachBatch} (état, historique, archive HDFS), checkpoint & \respA & 2 & T04, T17 & 1 \\
+T20 & Tableau de bord MVP : carte en direct & \respA & 2 & T18 & 1 \\
+T21 & \textbf{Jalon MVP} : chaîne complète, revue de code croisée & \respAB & 2 & T13, T20 & 0,5 \\
+\multicolumn{6}{l}{\textbf{\color{primaire}Semaine 3 — Analyses avancées et Machine Learning}} \\
+T11 & Analyses : heures de pointe, abonnés/occasionnels, vélos électriques & \respB & 3 & T10 & 1 \\
+T12 & \code{ingest\_weather.py} et analyse de l'effet de la météo & \respB & 3 & T08 & 1 \\
+T14 & Benchmark Pandas contre Spark & \respB & 3 & T08 & 1 \\
+T19 & Alertes : fenêtre de 15 min, watermark, profil historique & \respA & 3 & T13, T18 & 1,5 \\
+T22 & Jeu de données du modèle 2 (variables et cible à 30 min) & \respA & 3 & T18 & 1,5 \\
+T23 & Modèle 1 : flux net horaire (régression) & \respB & 3 & T10, T12 & 1,5 \\
+T24 & Modèle 2 : vide ou pleine à 30 min (classification) & \respB & 3 & T22 & 1,5 \\
+\multicolumn{6}{l}{\textbf{\color{primaire}Semaine 4 — Intégration, rapport et démonstration}} \\
+T25 & Intégration du modèle 2 dans le streaming & \respA & 4 & T19, T24 & 1 \\
+T26 & Tableau de bord complet (4 pages) & \respA & 4 & T11, T14, T25 & 1,5 \\
+T27 & Rapport final & \respAB & 4 & T26 & 2 \\
+T28 & Présentation, scénario de démonstration, deux répétitions & \respAB & 4 & T26 & 1,5 \\
+\end{longtable}
+
+\textbf{Charge estimée} : environ 15,5 jours pour \etudiantA{} et 16 jours pour \etudiantB{}, tâches communes
+comprises. Il reste 2 à 4 jours de marge par personne sur les 20 jours ouvrés.
+
+\subsection{Planning}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.47cm,y=0.42cm,font=\scriptsize]
+  % semaines
+  \foreach \s/\lab in {0/{S1 · 14–20 déc.},7/{S2 · 21–27 déc.},14/{S3 · 28 déc.–3 janv.},21/{S4 · 4–10 janv.}}{
+    \fill[grisclair] (\s,0.6) rectangle (\s+7,-28.4);
+    \draw[grismoyen] (\s,0.6) -- (\s,-28.4);
+    \node[font=\scriptsize\bfseries,color=primaire] at (\s+3.5,1.2) {\lab};
+  }
+  \draw[grismoyen] (28,0.6) -- (28,-28.4);
+  \foreach \i/\id/\deb/\fin/\c [count=\k] in {
+    0/T01/0/1/coulA, 1/T02/0/3/coulA, 2/T03/3/5/coulB, 3/T04/3/4/coulC, 4/T05/0/2/coulC,
+    5/T06/2/9/coulB, 6/T15/3/5/coulA, 7/T16/3/4/coulA,
+    8/T07/8/9/coulB, 9/T08/7/10/coulB, 10/T09/10/11/coulB, 11/T10/10/13/coulB, 12/T13/12/13/coulB,
+    13/T17/7/10/coulA, 14/T18/10/12/coulA, 15/T20/12/13/coulA, 16/T21/13/14/coulC,
+    17/T11/14/16/coulB, 18/T12/16/18/coulB, 19/T14/18/20/coulB, 20/T19/14/17/coulA,
+    21/T22/17/20/coulA, 22/T23/14/18/coulB, 23/T24/18/21/coulB,
+    24/T25/21/23/coulA, 25/T26/23/26/coulA, 26/T27/22/27/coulC, 27/T28/25/28/coulC}{
+    \node[anchor=east] at (-0.2,-\i) {\textbf{\id}};
+    \fill[\c,rounded corners=1.5pt] (\deb,-\i-0.33) rectangle (\fin,-\i+0.33);
+  }
+  % collecte continue des snapshots
+  \draw[coulA,dashed,line width=0.9pt] (5,-6) -- (28,-6) node[right,font=\tiny,color=coulA]{collecte continue};
+  % jalons
+  \foreach \x/\lab in {14/{Jalon MVP},28/{Démo}}{
+    \fill[rouge] (\x,0.25) -- ++(0.25,0.25) -- ++(-0.25,0.25) -- ++(-0.25,-0.25) -- cycle;
+  }
+  \node[font=\tiny\bfseries,color=rouge,anchor=south] at (14,-29.3) {Jalon MVP};
+  \node[font=\tiny\bfseries,color=rouge,anchor=south] at (28,-29.3) {Démonstration};
+  % légende
+  \begin{scope}[shift={(0,-30.6)}]
+    \fill[coulA] (0,0) rectangle (1,0.6); \node[right] at (1.1,0.3) {\etudiantA};
+    \fill[coulB] (6,0) rectangle (7,0.6); \node[right] at (7.1,0.3) {\etudiantB};
+    \fill[coulC] (12,0) rectangle (13,0.6); \node[right] at (13.1,0.3) {Binôme};
+    \fill[rouge] (18.5,0.05) -- ++(0.25,0.25) -- ++(-0.25,0.25) -- ++(-0.25,-0.25) -- cycle; \node[right] at (18.8,0.3) {Jalon};
+  \end{scope}
+\end{tikzpicture}
+\caption{Diagramme de Gantt (une colonne = un jour)}
+\end{figure}
+
+\subsection{Jalons}
+
+\begin{tabularx}{\textwidth}{L{1.3cm}L{3.2cm}Y}
+\entete \tete{Jalon} & \tete{Date} & \tete{Critère de passage} \\
+J1 & 20 décembre 2026 & Pile Docker validée sur les deux machines ; schéma Cassandra figé ; producteur GBFS actif ; ingestion bronze lancée \\
+\rowcolor{grisclair}
+J2 & 27 décembre 2026 & \textbf{MVP} : trajets en silver et gold, streaming actif, Cassandra alimentée, carte en direct \\
+J3 & 3 janvier 2027 & Modèles 1 et 2 évalués ; alertes actives ; benchmark terminé \\
+\rowcolor{grisclair}
+J4 & 10 janvier 2027 & Prédictions en direct sur le tableau de bord ; rapport remis ; démonstration répétée deux fois \\
+\end{tabularx}
+
+\subsection{Méthode de travail}
+\begin{itemize}
+  \item \textbf{Point quotidien} de 10 minutes : fait, à faire, points bloquants.
+  \item \textbf{Branches Git} \code{feat/<tâche>} fusionnées après relecture par l'autre étudiant ; messages de commit préfixés par l'identifiant de tâche.
+  \item \textbf{Revue croisée} : chaque semaine, A relit au moins une tâche batch et B au moins une tâche streaming.
+  \item \textbf{Fin de semaine} : démonstration interne de ce qui fonctionne et mise à jour du suivi des tâches.
+\end{itemize}
+
+% ============================================================================
+\section{Livrables}
+
+\begin{longtable}{C{0.9cm}L{3.8cm}L{7.2cm}C{1.8cm}}
+\entete \tete{Réf.} & \tete{Livrable} & \tete{Contenu} & \tete{Échéance} \\ \endhead
+L1 & Dépôt Git & Arborescence, \code{.gitignore}, README (installation, lancement, architecture) & J1, puis continu \\
+\rowcolor{grisclair}
+L2 & Infrastructure & \code{docker-compose.yml}, variante ZenBook, \code{hadoop.env} & J1 \\
+L3 & Scripts batch & Ingestion trajets et météo, nettoyage, analyses, chargement Cassandra & J2 \\
+\rowcolor{grisclair}
+L4 & Scripts temps réel & Producteur GBFS, job Structured Streaming & J2 \\
+L5 & Schéma Cassandra & \code{cassandra/schema.cql} & J1 \\
+\rowcolor{grisclair}
+L6 & Modèles & Scripts d'entraînement, modèles sauvegardés dans HDFS, rapport d'évaluation & J3 \\
+L7 & Benchmark & Script, tableau et graphique des résultats & J3 \\
+\rowcolor{grisclair}
+L8 & Tableau de bord & Application Streamlit (MVP en J2, version complète en J4) & J2 / J4 \\
+L9 & Rapport & Contexte, architecture, choix justifiés, résultats, limites, perspectives & J4 \\
+\rowcolor{grisclair}
+L10 & Démonstration & Présentation et scénario de démonstration, avec captures vidéo de secours & J4 \\
+\end{longtable}
+
+% ============================================================================
+\section{Recette}
+
+La recette vérifie chaque critère ci-dessous sur le Mac, à partir d'un clone neuf du dépôt.
+
+\begin{longtable}{C{1cm}L{5.4cm}L{7.6cm}}
+\entete \tete{N°} & \tete{Critère} & \tete{Méthode de vérification} \\ \endhead
+R1 & Les 35 mois sont en bronze & Le manifeste liste 35 mois et environ 134~M de lignes (à $\pm$~1~\%) \\
+\rowcolor{grisclair}
+R2 & La zone silver est cohérente & Pour chaque mois : lignes silver + rejets = lignes bronze \\
+R3 & Les tables batch sont servies & Chaque requête du tableau de bord répond sans \code{ALLOW FILTERING} \\
+\rowcolor{grisclair}
+R4 & Le flux temps réel est actif & \code{station\_status\_live} contient environ 2\,500 stations mises à jour il y a moins de 2 minutes \\
+R5 & Le streaming résiste aux pannes & Arrêt du job pendant 5 minutes puis relance : aucun trou dans l'historique \\
+\rowcolor{grisclair}
+R6 & Les alertes fonctionnent & Au moins une alerte réelle observée à une heure de pointe, avec le profil historique affiché \\
+R7 & Le modèle 1 apporte de la valeur & MAE inférieure à celle de la référence « moyenne historique » \\
+\rowcolor{grisclair}
+R8 & Le modèle 2 apporte de la valeur & F1 des classes « vide » et « pleine » supérieur à celui de la persistance \\
+R9 & L'intérêt du Big Data est démontré & Courbe Pandas/Spark montrant le volume où Pandas échoue ou s'effondre \\
+\rowcolor{grisclair}
+R10 & Le projet est reproductible & Le MVP se relance en suivant uniquement le README \\
+\end{longtable}
+
+% ============================================================================
+\section{Analyse des risques}
+
+Probabilité (P) et impact (I) sont notés de 1 (faible) à 3 (fort) ; la criticité est leur produit.
+
+\begin{longtable}{L{4.3cm}C{0.5cm}C{0.5cm}C{1.0cm}L{7.1cm}}
+\entete \tete{Risque} & \tete{P} & \tete{I} & \tete{Crit.} & \tete{Parade} \\ \endhead
+Collecte GBFS démarrée trop tard (modèle 2 sans données) & 2 & 3 & \badge{rouge}{6} & Producteur lancé dès la semaine 1, 24~h/24 sur le Mac ; modèle simple de secours \\
+\rowcolor{grisclair}
+Incompatibilité de versions Spark / connecteurs & 2 & 3 & \badge{rouge}{6} & Versions figées en T02, testées par un job minimal Kafka et un job minimal Cassandra \\
+Changement de format des données (ex. \code{ride\_id} en oct. 2026) & 2 & 2 & \badge{orange}{4} & Schéma explicite en texte ; contrôle qualité mensuel (T07) \\
+\rowcolor{grisclair}
+Classes déséquilibrées (modèle 2) & 3 & 2 & \badge{rouge}{6} & Pondération des classes ; rappel et précision-rappel comme métriques ; comparaison à la persistance \\
+Transfert de données entre machines & 2 & 2 & \badge{orange}{4} & Écriture directe dans le Cassandra du Mac par le réseau local ; à défaut, copie des Parquet gold (quelques centaines de Mo) \\
+\rowcolor{grisclair}
+HDFS lent en émulation sur le Mac & 2 & 1 & \badge{vert}{2} & Ingestion lourde faite sur le ZenBook (HDFS natif) \\
+Mémoire insuffisante sous WSL2 & 1 & 2 & \badge{vert}{2} & \code{.wslconfig} à 10~Go ; traitement mois par mois ; débordement sur disque de Spark \\
+\rowcolor{grisclair}
+Retard dû aux fêtes de fin d'année & 2 & 2 & \badge{orange}{4} & MVP visé dès la semaine 2 ; extensions seulement après le jalon J3 \\
+Disque saturé & 1 & 2 & \badge{vert}{2} & Suppression des zips après ingestion ; surveillance par \code{hdfs dfs -du -h} \\
+\rowcolor{grisclair}
+Coupure réseau pendant la démonstration & 1 & 3 & \badge{orange}{3} & Captures vidéo de secours ; démonstration sur l'historique déjà en Cassandra \\
+\end{longtable}
+
+% ============================================================================
+\section{Extensions possibles}
+\begin{itemize}
+  \item Prévision de la demande pour l'heure suivante (modèle 1 appliqué en continu).
+  \item Notification automatique sur alerte critique (webhook).
+  \item Intégration des fichiers de Jersey City ou de l'historique 2013–2023.
+  \item Supervision : retard de consommation Kafka et débit des micro-batches affichés dans le tableau de bord.
+\end{itemize}
+
+% ============================================================================
+\section{Glossaire}
+
+\begin{tabularx}{\textwidth}{L{3.4cm}Y}
+\entete \tete{Terme} & \tete{Définition} \\
+Bronze, silver, gold & Zones du data lake : données brutes, données nettoyées et typées, agrégats prêts à servir \\
+\rowcolor{grisclair}
+Flux net & Arrivées moins départs pour une station sur une période ; négatif = la station se vide \\
+GBFS & \textit{General Bikeshare Feed Specification}, format standard des flux temps réel de vélos partagés \\
+\rowcolor{grisclair}
+Architecture Lambda & Architecture qui combine une couche batch (historique complet) et une couche temps réel (données récentes) \\
+KRaft & Mode de Kafka sans ZooKeeper, où Kafka gère lui-même ses métadonnées \\
+\rowcolor{grisclair}
+Micro-batch & Petit lot de données traité à intervalle régulier par Spark Structured Streaming \\
+MVP & Produit minimum viable : première version qui fonctionne de bout en bout \\
+\rowcolor{grisclair}
+Persistance & Prédiction de référence qui suppose que l'état futur est égal à l'état actuel \\
+Rééquilibrage & Déplacement de vélos par camion entre stations trop pleines et trop vides \\
+\rowcolor{grisclair}
+Taux de remplissage & Vélos disponibles $\div$ (vélos disponibles + places libres) \\
+TTL & \textit{Time To Live} : durée après laquelle Cassandra supprime automatiquement une ligne \\
+\rowcolor{grisclair}
+Watermark & Seuil de retard toléré pour les événements dans une fenêtre temporelle en streaming \\
+\end{tabularx}
+
+% ============================================================================
+\appendix
+\section{Volumes mensuels des trajets}\label{annexe:volumes}
+
+Les valeurs marquées d'un astérisque sont des \textbf{comptages exacts}. Les autres sont des estimations
+(précision $\approx$~0,5~\%) : Citi Bike découpe chaque mois en fichiers d'exactement 1\,000\,000 lignes,
+donc le volume vaut (nombre de fichiers $-$ 1) $\times$ 1~M + taille du dernier fichier $\div$ taille moyenne
+d'une ligne (environ 195 octets).
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\begin{tabular}{lrrrr@{\hspace{0.45cm}}lrrrr}
+\entete \tete{Mois} & \tete{Zip (Mo)} & \tete{CSV} & \tete{CSV (Mo)} & \tete{Trajets} &
+        \tete{Mois} & \tete{Zip (Mo)} & \tete{CSV} & \tete{CSV (Mo)} & \tete{Trajets} \\
+2024-01 & 369 & 2 & 369 & 1\,888\,876 & 2025-07 & 974 & 5 & 974 & 4\,991\,475 \\
+2024-02 & 415 & 3 & 415 & 2\,120\,979 & 2025-08 & 1\,000 & 6 & 1\,000 & 5\,123\,143 \\
+2024-03 & 521 & 3 & 521 & 2\,664\,313 & 2025-09 & 1\,032 & 6 & 1\,032 & 5\,287\,289 \\
+2024-04 & 630 & 4 & 630 & 3\,216\,975 & 2025-10 & 924 & 5 & 924 & 4\,732\,128 \\
+2024-05 & 809 & 5 & 809 & 4\,132\,375 & 2025-11 & 667 & 4 & 667 & 3\,417\,607 \\
+2024-06 & 936 & 5 & 936 & 4\,785\,069 & 2025-12 & 408 & 3 & 408 & 2\,091\,538 \\
+2024-07 & 923 & 5 & 923 & 4\,719\,773 & 2026-01 & 354 & 2 & 354 & 1\,815\,962 \\
+2024-08 & 900 & 5 & 900 & 4\,602\,933 & 2026-02 & 238 & 2 & 238 & 1\,219\,595 \\
+2024-09 & 977 & 5 & 977 & 4\,995\,316 & 2026-03 & 575 & 3 & 575 & 2\,964\,561 \\
+2024-10 & 1\,007 & 6 & 1\,007 & 5\,149\,918 & \textbf{2026-04} & \textbf{165} & 4 & 754 & \textbf{3\,860\,371*} \\
+2024-11 & 724 & 4 & 724 & 3\,711\,449 & 2026-05 & 917 & 5 & 917 & 4\,696\,790 \\
+2024-12 & 451 & 3 & 451 & 2\,312\,041 & 2026-06 & 1\,051 & 6 & 1\,051 & 5\,385\,543 \\
+2025-01 & 414 & 3 & 414 & 2\,124\,151 & 2026-07 & 974 & 5 & 974 & 4\,995\,765 \\
+2025-02 & 396 & 3 & 396 & 2\,031\,095 & 2026-08 & 1\,024 & 6 & 1\,024 & 5\,247\,253 \\
+2025-03 & 618 & 4 & 618 & 3\,168\,334 & 2026-09 & 972 & 5 & 972 & 4\,986\,351 \\
+2025-04 & 727 & 4 & 727 & 3\,724\,993 & \textbf{2026-10} & \textbf{315} & 4 & 1\,007 & \textbf{5\,088\,365*} \\
+2025-05 & 844 & 5 & 844 & 4\,325\,895 & \textbf{2026-11} & \textbf{233} & 4 & 737 & \textbf{\novembreTab} \\
+2025-06 & 929 & 5 & 929 & 4\,755\,357 & & & & & \\
+\midrule
+\multicolumn{5}{l}{} & \textbf{Total} & \textbf{24\,413} & \textbf{149} & \textbf{26\,199} & \textbf{$\approx$ 134 M} \\
+\end{tabular}
+\end{center}
+
+\section{Schéma des fichiers de trajets}
+
+\begin{longtable}{C{0.8cm}L{3.6cm}L{1.9cm}L{7.7cm}}
+\entete \tete{N°} & \tete{Colonne} & \tete{Type} & \tete{Description et points d'attention} \\ \endhead
+1 & \code{ride\_id} & texte & Identifiant unique ; 16 caractères hexadécimaux, puis entier de 19 chiffres depuis octobre 2026 \\
+\rowcolor{grisclair}
+2 & \code{rideable\_type} & texte & \code{classic\_bike} ou \code{electric\_bike} \\
+3 & \code{started\_at} & timestamp & Début du trajet, heure locale de New York, en millisecondes \\
+\rowcolor{grisclair}
+4 & \code{ended\_at} & timestamp & Fin du trajet ; peut passer minuit \\
+5 & \code{start\_station\_name} & texte & Peut contenir des virgules (champ entre guillemets) \\
+\rowcolor{grisclair}
+6 & \code{start\_station\_id} & texte & Identifiant court (ex. \code{5989.02}) = \code{short\_name} du flux GBFS ; parfois vide \\
+7 & \code{end\_station\_name} & texte & Vide si le vélo n'a pas été rendu en station \\
+\rowcolor{grisclair}
+8 & \code{end\_station\_id} & texte & Identifiant court de la station d'arrivée \\
+9--10 & \code{start\_lat}, \code{start\_lng} & réel & Coordonnées de départ ; précision variable (2 à 15 décimales) \\
+\rowcolor{grisclair}
+11--12 & \code{end\_lat}, \code{end\_lng} & réel & Coordonnées d'arrivée ; parfois vides \\
+13 & \code{member\_casual} & texte & \code{member} (abonné) ou \code{casual} (occasionnel) \\
+\end{longtable}
+
+Citi Bike retire déjà les trajets du personnel, les trajets de test et les trajets de moins de 60 secondes.
+
+\section{Arborescence du dépôt}
+
+\begin{encadre}
+\small\ttfamily
+bikeflow-nyc/\\
+\hspace*{1em}docker-compose.yml \hfill\textrm{\color{coulC} pile de référence (Mac)}\\
+\hspace*{1em}docker-compose.zenbook.yml \hfill\textrm{\color{coulC} variante machine B}\\
+\hspace*{1em}hadoop.env, .gitignore, README.md\\
+\hspace*{1em}cassandra/schema.cql\\
+\hspace*{1em}ingestion/ \hfill\textrm{\color{coulC} ingest\_trips.py, ingest\_weather.py, gbfs\_producer.py}\\
+\hspace*{1em}jobs/batch/ \hfill\textrm{\color{coulC} clean\_trips.py, batch\_analytics.py, batch\_to\_cassandra.py}\\
+\hspace*{1em}jobs/streaming/ \hfill\textrm{\color{coulC} stream\_status.py}\\
+\hspace*{1em}jobs/ml/ \hfill\textrm{\color{coulC} train\_netflow.py, build\_snapshot\_dataset.py, train\_empty\_full.py}\\
+\hspace*{1em}benchmark/ \hfill\textrm{\color{coulC} benchmark\_pandas\_spark.py}\\
+\hspace*{1em}dashboard/ \hfill\textrm{\color{coulC} app.py, requirements.txt, Dockerfile}\\
+\hspace*{1em}notebooks/ \hfill\textrm{\color{coulC} exploration, graphiques du rapport}\\
+\hspace*{1em}docs/ \hfill\textrm{\color{coulC} cahier des charges, plan, description des données, rapport}
+\end{encadre}
+
+\end{document}

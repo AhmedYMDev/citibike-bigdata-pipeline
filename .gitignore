@@ -1,0 +1,9 @@
+data/
+checkpoints/
+*.zip
+*.csv
+*.parquet
+.env
+.venv/
+__pycache__/
+.DS_Store
