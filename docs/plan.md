@@ -36,8 +36,8 @@ Légende : **A** = étudiant A, **B** = étudiant B, **A+B** = commun (le premie
 | T04 | Modèle de données Cassandra : `schema.cql` (10 tables, clés, TTL) | A+B | T02 | 0,5 j | Schéma relu et validé par les deux, appliqué sans erreur |
 | T05 | Contrat de données : schémas silver trips, message Kafka, snapshot GBFS, chemins HDFS | B+A | — | 0,5 j | Section « Schémas » du README |
 | T06 | `ingest_trips.py` : téléchargement mois par mois → HDFS bronze, manifeste, idempotence | B | T02 | 1,5 j | Testé sur 1 mois, puis **les 35 mois ingérés sur le ZenBook** |
-| T15 | `gbfs_producer.py` : découverte des flux via `gbfs.json`, poll 60 s, 1 message par station (clé `station_id`) vers Kafka | A | T02 | 1 j | `kafka-console-consumer` affiche environ 2 500 messages par minute ; **producteur lancé en continu** |
-| T16 | Topics Kafka : `gbfs.station_status` (3 partitions, rétention 3 j, compression zstd : environ 1,5 Go/j de JSON brut), `gbfs.station_information` (compacté) | A | T02 | 0,5 j | `kafka-topics --describe` conforme |
+| T15 | `gbfs_producer.py` : découverte des flux via `gbfs.json`, poll 30 s, 1 message par station (clé `station_id`) vers Kafka | A | T02 | 1 j | `kafka-console-consumer` affiche environ 2 500 messages par minute ; **producteur lancé en continu** |
+| T16 | Topics Kafka : `gbfs.station_status` (3 partitions, rétention 30 j, compression zstd : environ 1,5 Go/j de JSON brut), `gbfs.station_information` (compacté) | A | T02 | 0,5 j | `kafka-topics --describe` conforme |
 
 ### Semaine 2 — MVP de bout en bout (21 → 27 déc.)
 

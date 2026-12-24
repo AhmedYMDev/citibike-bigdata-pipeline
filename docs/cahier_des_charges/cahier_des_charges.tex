@@ -482,7 +482,7 @@ EF-A5 & La météo change-t-elle la demande (pluie, température) ? & jointure t
 \begin{longtable}{L{1.3cm}L{10.05cm}C{1.9cm}C{1.1cm}}
 \entete \tete{Réf.} & \tete{Exigence} & \tete{Priorité} & \tete{Resp.} \\ \endhead
 EF-T1 & \code{gbfs\_producer.py} lit \code{gbfs.json} pour trouver les URLs des sous-flux (aucune URL codée en dur), interroge \code{station\_status} toutes les 60~s et \code{station\_information} toutes les heures. & \prioE & \respA \\
-EF-T2 & Publication dans Kafka : topic \code{gbfs.station\_status} (un message par station, clé = \code{station\_id}, 3 partitions, compression zstd, rétention 3 jours) et topic compacté \code{gbfs.station\_information}. Un instantané déjà publié n'est pas republié. & \prioE & \respA \\
+EF-T2 & Publication dans Kafka : topic \code{gbfs.station\_status} (un message par station, clé = \code{station\_id}, 3 partitions, compression zstd, rétention 30 jours) et topic compacté \code{gbfs.station\_information}. Un instantané déjà publié n'est pas republié. & \prioE & \respA \\
 EF-T3 & \code{stream\_status.py} lit Kafka, décode le JSON avec un schéma explicite, joint le référentiel des stations et calcule le taux de remplissage, ainsi que les indicateurs « vide » (0 vélo) et « pleine » (0 place). & \prioE & \respA \\
 EF-T4 & À chaque micro-batch : mise à jour de l'état courant, ajout à l'historique (TTL 7 jours) et archivage brut en Parquet dans HDFS. & \prioE & \respA \\
 EF-T5 & Alertes : une fenêtre de 15 minutes avec watermark détecte les stations vides ou pleines depuis au moins 15 minutes. Chaque alerte est enrichie du flux net habituel de la station à cette heure (issu du batch). & \prioI & \respA \\
