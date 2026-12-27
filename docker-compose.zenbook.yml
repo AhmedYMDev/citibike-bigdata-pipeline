@@ -1,0 +1,27 @@
+# Machine B : HDFS seul pour commencer (Spark sera ajouté pour T08).
+name: bikeflow
+x-hadoop: &hadoop
+  image: apache/hadoop:3.4.3
+  user: root
+  env_file: hadoop.env
+  restart: unless-stopped
+
+services:
+  namenode:
+    <<: *hadoop
+    hostname: namenode
+    command: ["hdfs", "namenode"]
+    environment:
+      ENSURE_NAMENODE_DIR: /data/name
+    ports: ["9870:9870"]
+    volumes: ["namenode:/data/name"]
+  datanode:
+    <<: *hadoop
+    hostname: datanode
+    command: ["hdfs", "datanode"]
+    depends_on: [namenode]
+    volumes: ["datanode:/data/data"]
+
+volumes:
+  namenode:
+  datanode:
