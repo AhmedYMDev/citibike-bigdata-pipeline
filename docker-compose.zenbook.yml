@@ -12,7 +12,7 @@ services:
     hostname: namenode
     command: ["hdfs", "namenode"]
     environment:
-      ENSURE_NAMENODE_DIR: /data/name
+      ENSURE_NAMENODE_DIR: /data/name/current
     ports: ["9870:9870"]
     volumes: ["namenode:/data/name"]
   datanode:

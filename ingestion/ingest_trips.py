@@ -5,6 +5,7 @@ Sorties : /bikeflow/bronze/trips/year=AAAA/month=MM/*.csv et data/manifest_trips
 Lancement (depuis la racine du dépôt) :
     python3 ingestion/ingest_trips.py            # les 35 mois
     python3 ingestion/ingest_trips.py 202401     # un ou plusieurs mois
+    ZIPS_DIR=../zips python3 ingestion/ingest_trips.py   # zips déjà présents
 Chaque CSV est décompressé à la volée vers HDFS, sans copie locale.
 """
 import json
@@ -19,6 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 BASE_URL = os.getenv("TRIPS_URL", "https://s3.amazonaws.com/tripdata")
+ZIPS_DIR = os.getenv("ZIPS_DIR")
 MANIFEST = Path("data/manifest_trips.json")
 HDFS = ["docker", "compose", "-f", "docker-compose.zenbook.yml",
         "exec", "-T", "namenode", "hdfs", "dfs"]
@@ -31,6 +33,13 @@ def hdfs(*args):
 
 
 def download(month, folder):
+    """Utilise l'archive de ZIPS_DIR si elle existe, sinon la télécharge."""
+    if ZIPS_DIR:
+        for suffix in (".zip", ".csv.zip"):
+            local = Path(ZIPS_DIR) / f"{month}-citibike-tripdata{suffix}"
+            if local.is_file():
+                print(f"{month} : archive locale {local}", flush=True)
+                return local
     for suffix in (".zip", ".csv.zip"):
         name = f"{month}-citibike-tripdata{suffix}"
         try:
@@ -83,7 +92,7 @@ def main():
         if month in manifest:
             print(f"{month} : déjà ingéré, ignoré")
             continue
-        print(f"{month} : téléchargement...", flush=True)
+        print(f"{month} : préparation...", flush=True)
         manifest[month] = ingest(month)
         tmp = MANIFEST.with_suffix(".tmp")
         tmp.write_text(json.dumps(manifest, indent=2))
