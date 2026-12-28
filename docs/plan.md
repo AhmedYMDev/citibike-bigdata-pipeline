@@ -7,7 +7,7 @@
 | | Étudiant A — Mac M4 Pro, 24 Go | Étudiant B — Asus ZenBook, i7 10e gén., 16 Go, 1 To, Windows + WSL2 |
 |---|---|---|
 | **Rôle** | Temps réel et service | Batch, data lake et ML |
-| **Chaîne possédée** | GBFS → Kafka → Spark Streaming → Cassandra → Streamlit | S3 → HDFS bronze → silver → gold → MLlib → Cassandra |
+| **Chaîne possédée** | GBFS → Kafka → Spark Streaming → Cassandra → FastAPI → React | S3 → HDFS bronze → silver → gold → MLlib → Cassandra |
 | **Technos pratiquées** | Kafka, Structured Streaming, Cassandra, HDFS (archive), MLlib (scoring) | HDFS, Spark batch, Spark SQL, MLlib (entraînement), Cassandra (écriture) |
 | **Machine d'exécution** | Le Mac fait tourner le temps réel 24 h/24, Cassandra de démo et la **démo finale** | Le ZenBook exécute **tout le batch sur les 35 mois** (HDFS en natif amd64, 1 To de disque) et l'entraînement MLlib |
 
@@ -36,8 +36,8 @@ Légende : **A** = étudiant A, **B** = étudiant B, **A+B** = commun (le premie
 | T04 | Modèle de données Cassandra : `schema.cql` (10 tables, clés, TTL) | A+B | T02 | 0,5 j | Schéma relu et validé par les deux, appliqué sans erreur |
 | T05 | Contrat de données : schémas silver trips, message Kafka, snapshot GBFS, chemins HDFS | B+A | — | 0,5 j | Section « Schémas » du README |
 | T06 | `ingest_trips.py` : téléchargement mois par mois → HDFS bronze, manifeste, idempotence | B | T02 | 1,5 j | Testé sur 1 mois, puis **les 35 mois ingérés sur le ZenBook** |
-| T15 | `gbfs_producer.py` : découverte des flux via `gbfs.json`, poll 60 s, 1 message par station (clé `station_id`) vers Kafka | A | T02 | 1 j | `kafka-console-consumer` affiche environ 2 500 messages par minute ; **producteur lancé en continu** |
-| T16 | Topics Kafka : `gbfs.station_status` (3 partitions, rétention 3 j, compression zstd : environ 1,5 Go/j de JSON brut), `gbfs.station_information` (compacté) | A | T02 | 0,5 j | `kafka-topics --describe` conforme |
+| T15 | `gbfs_producer.py` : découverte des flux via `gbfs.json`, poll 30 s, 1 message par station (clé `station_id`) vers Kafka | A | T02 | 1 j | `kafka-console-consumer` affiche environ 2 500 messages par minute ; **producteur lancé en continu** |
+| T16 | Topics Kafka : `gbfs.station_status` (3 partitions, rétention 30 j, compression zstd : environ 1,5 Go/j de JSON brut), `gbfs.station_information` (compacté) | A | T02 | 0,5 j | `kafka-topics --describe` conforme |
 
 ### Semaine 2 — MVP de bout en bout (21 → 27 déc.)
 
@@ -50,7 +50,7 @@ Légende : **A** = étudiant A, **B** = étudiant B, **A+B** = commun (le premie
 | T13 | `batch_to_cassandra.py` : écriture gold → Cassandra (connecteur 3.5.1) | B | T04, T10 | 0,5 j | Requêtes du tableau de bord OK dans `cqlsh` |
 | T17 | `stream_status.py` : Kafka → parsing → jointure `station_information` → `fill_ratio`, `is_empty`, `is_full` | A | T15, T05 | 1,5 j | Sortie console correcte, latence < 2 min |
 | T18 | Sinks `foreachBatch` : upsert `station_status_live`, `station_status_history` (TTL), archive Parquet `/bikeflow/bronze/gbfs/` ; checkpoint | A | T17, T04 | 1 j | Test de panne : arrêt 5 min, relance, pas de trou |
-| T20 | Tableau de bord MVP : carte pydeck live (couleur = `fill_ratio`), rafraîchissement 60 s | A | T18 | 1 j | Carte visible sur `localhost:8501` |
+| T20 | Tableau de bord MVP : API FastAPI et carte React + MapLibre en direct (couleur = `fill_ratio`), rafraîchissement 30 s | A | T18 | 1 j | Carte visible sur `localhost:8000` |
 | T21 | **Checkpoint MVP** : tout tourne sur le Mac de bout en bout, revue croisée du code | A+B | T13, T20 | 0,5 j | Démo interne de 5 min enregistrée |
 
 ### Semaine 3 — Analyses avancées et ML (28 déc. → 3 janv.)

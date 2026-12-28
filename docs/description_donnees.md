@@ -221,7 +221,7 @@ Snapshot du 13/12/2026 : 2 484 stations installées, **266 vides** (0 vélo), **
 |------------|--------|
 | Taille d'un snapshot `station_status` | ≈ 1,08 Mo de JSON (≈ 430 octets par station) |
 | Messages Kafka (1 par station) | ≈ 2 520 par minute, ≈ 3,6 M par jour |
-| JSON brut par jour | ≈ 1,5 Go → rétention Kafka courte (3 j) et compression zstd |
+| JSON brut par jour | ≈ 1,5 Go → compression zstd ; rétention Kafka de 30 j, pour garder toute la collecte avant l'archivage HDFS (T18) |
 | Archive HDFS en Parquet (bronze/gbfs) | Une petite fraction du JSON (colonnes répétitives, très compressibles) |
 | Jeu de données du modèle 2 | ≈ 3,6 M lignes par jour de collecte, donc ≈ 50 M lignes pour 2 semaines |
 
