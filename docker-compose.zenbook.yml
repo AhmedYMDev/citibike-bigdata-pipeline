@@ -1,4 +1,4 @@
-# Machine B : HDFS seul pour commencer (Spark sera ajouté pour T08).
+# Machine B : HDFS et Spark (un master, un worker).
 name: bikeflow
 x-hadoop: &hadoop
   image: apache/hadoop:3.4.3
@@ -6,7 +6,28 @@ x-hadoop: &hadoop
   env_file: hadoop.env
   restart: unless-stopped
 
+x-spark: &spark
+  image: apache/spark:3.5.10-scala2.12-java17-python3-ubuntu
+  restart: unless-stopped
+  environment: &spark-env
+    HADOOP_USER_NAME: root  # droit d'écrire dans HDFS
+  volumes: ["./jobs:/opt/jobs:ro"]
+
 services:
+  spark-master:
+    <<: *spark
+    hostname: spark-master
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
+    ports: ["8080:8080"]
+  spark-worker:
+    <<: *spark
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077"]
+    depends_on: [spark-master]
+    environment:
+      <<: *spark-env
+      SPARK_WORKER_CORES: 4
+      SPARK_WORKER_MEMORY: 5g
+      SPARK_WORKER_DIR: /tmp/spark-work
   namenode:
     <<: *hadoop
     hostname: namenode
