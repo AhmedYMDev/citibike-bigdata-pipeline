@@ -101,6 +101,13 @@ services:
       start_period: 90s
     restart: unless-stopped
 
+  cassandra-init: # crée les tables puis s'arrête (T04)
+    image: cassandra:5.0.9
+    depends_on:
+      cassandra: { condition: service_healthy }
+    volumes: ["./cassandra/schema.cql:/schema.cql:ro"]
+    entrypoint: ["cqlsh", "cassandra", "-f", "/schema.cql"]
+
   # ---------- Calcul : Spark ----------
   spark-master: # répartit le travail ; c'est aussi d'ici qu'on lance les jobs
     image: apache/spark:3.5.10-scala2.12-java17-python3-ubuntu
@@ -123,6 +130,33 @@ services:
       SPARK_WORKER_MEMORY: ${SPARK_WORKER_MEMORY:-6g}
       SPARK_WORKER_CORES: ${SPARK_WORKER_CORES:-6}
     depends_on: [spark-master]
+    restart: unless-stopped
+
+  stream-status: # Kafka vers Cassandra et HDFS, en continu (T17, T18)
+    image: apache/spark:3.5.10-scala2.12-java17-python3-ubuntu
+    hostname: stream-status
+    # 2 cœurs au plus : le reste du cluster est libre pour les autres jobs.
+    command: ["/opt/spark/bin/spark-submit", "--conf", "spark.cores.max=2", "--conf", "spark.executor.memory=2g", "/opt/jobs/streaming/stream_status.py"]
+    environment: *spark-env
+    volumes:
+      - ./jobs:/opt/jobs:ro
+      - ./spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - spark:/opt/spark/work-dir
+    depends_on:
+      kafka-init: { condition: service_completed_successfully }
+      cassandra-init: { condition: service_completed_successfully }
+      datanode: { condition: service_healthy }
+      spark-worker: { condition: service_started }
+    restart: unless-stopped
+
+  # ---------- Affichage : FastAPI + React + MapLibre ----------
+  web: # API et carte en direct (T20)
+    build: web
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      CASSANDRA_HOST: cassandra
+    depends_on:
+      cassandra-init: { condition: service_completed_successfully }
     restart: unless-stopped
 
 volumes:

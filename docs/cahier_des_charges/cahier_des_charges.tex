@@ -165,7 +165,7 @@
 
 \vfill
 {\small\color{coulC} Technologies : Hadoop HDFS 3.4 · Apache Spark 3.5 (batch, Structured Streaming, MLlib) ·
-Apache Kafka 4 (KRaft) · Apache Cassandra 5.0 · Streamlit · Docker Compose}
+Apache Kafka 4 (KRaft) · Apache Cassandra 5.0 · FastAPI · React · Docker Compose}
 \end{titlepage}
 
 % ---------------------------------------------------------------- Suivi du document
@@ -244,7 +244,7 @@ Pour y répondre, le système doit :
 \entete \tete{Partie prenante} & \tete{Rôle} & \tete{Attentes} \\
 \encadrante & Maîtrise d'ouvrage, évaluation & Pratique réelle de HDFS, Spark, Kafka et Cassandra ; choix justifiés ; démonstration fonctionnelle \\
 \rowcolor{grisclair}
-\etudiantA{} (Mac) & Maîtrise d'œuvre : temps réel et service & Chaîne GBFS $\rightarrow$ Kafka $\rightarrow$ Spark Streaming $\rightarrow$ Cassandra $\rightarrow$ Streamlit \\
+\etudiantA{} (Mac) & Maîtrise d'œuvre : temps réel et service & Chaîne GBFS $\rightarrow$ Kafka $\rightarrow$ Spark Streaming $\rightarrow$ Cassandra $\rightarrow$ FastAPI $\rightarrow$ React \\
 \etudiantB{} (ZenBook) & Maîtrise d'œuvre : batch, data lake et ML & Chaîne S3 $\rightarrow$ HDFS $\rightarrow$ Spark $\rightarrow$ MLlib $\rightarrow$ Cassandra \\
 \rowcolor{grisclair}
 Utilisateur cible (fictif) & Régulateur du rééquilibrage & Savoir quelles stations traiter en priorité dans la prochaine demi-heure \\
@@ -266,7 +266,7 @@ OBJ-4 & Servir les résultats & Cassandra, avec une table conçue pour chaque re
 OBJ-5 & Prévoir le flux net horaire par station & Modèle 1 : régression MLlib entraînée sur l'historique \\
 \rowcolor{grisclair}
 OBJ-6 & Prévoir les stations vides ou pleines à 30 min & Modèle 2 : classification MLlib entraînée sur les snapshots GBFS et appliquée en continu \\
-OBJ-7 & Restituer & Tableau de bord Streamlit avec carte en direct, alertes, prédictions et analyses \\
+OBJ-7 & Restituer & Tableau de bord web (FastAPI, React) avec carte en direct, alertes, prédictions et analyses \\
 \rowcolor{grisclair}
 OBJ-8 & Démontrer l'intérêt du Big Data & Benchmark Pandas contre Spark sur la même agrégation, à volume croissant \\
 \end{tabularx}
@@ -398,7 +398,7 @@ traite le flux en direct. Les deux écrivent dans HDFS et sont servies par Cassa
 \node[boite=coulA,below=0.55cm of h2] (p2) {\textbf{Spark Structured Streaming}\\\footnotesize remplissage, alertes 15 min, scoring};
 % service
 \node[boite=primaire,minimum width=11.7cm,below=0.75cm of $(p1.south)!0.5!(p2.south)$] (c) {\textbf{Cassandra} — keyspace \texttt{bikeflow}\\\footnotesize une table par requête : état en direct, historique 7 j, alertes, prédictions, profils, résumés};
-\node[boite=accent,below=0.55cm of c] (d) {\textbf{Streamlit}\\\footnotesize carte pydeck, alertes, analyses};
+\node[boite=accent,below=0.55cm of c] (d) {\textbf{FastAPI + React}\\\footnotesize carte MapLibre, alertes, analyses};
 % flèches
 \draw[fleche] (s1)--(i1); \draw[fleche] (i1)--(h1); \draw[fleche] (h1)--(p1);
 \draw[fleche] (s2)--(i2); \draw[fleche] (i2.east) -- ++(0.45,0) |- node[pos=0.25,right,font=\scriptsize]{lecture} (p2.east);
@@ -437,7 +437,7 @@ Spark Structured Streaming & Même API DataFrame que le batch ; fenêtres tempor
 Cassandra & Écritures très rapides (un upsert par station chaque minute), lecture par clé en quelques millisecondes, durée de vie (TTL) native pour l'historique glissant. \\
 Spark MLlib & Entraînement distribué directement sur les données du data lake ; le même \code{PipelineModel} sert à l'entraînement et au scoring en streaming. \\
 \rowcolor{grisclair}
-Streamlit & Application web écrite entièrement en Python, avec cartes pydeck : rapide à construire pour une démonstration. \\
+FastAPI, React, MapLibre & FastAPI lit Cassandra et fournit une API JSON documentée ; React affiche l'interface ; MapLibre dessine les 2\,500 stations sur la carte graphique, avec un fond de carte libre et sans clé. \\
 Docker Compose & Même pile sur les deux machines, lancée par une seule commande ; uniquement des images officielles. \\
 \end{tabularx}
 
@@ -513,7 +513,7 @@ EF-M9 & Le modèle sauvegardé dans HDFS est chargé par le streaming et appliqu
 \subsection{Tableau de bord (EF-D)}
 \begin{longtable}{L{1.3cm}L{10.05cm}C{1.9cm}C{1.1cm}}
 \entete \tete{Réf.} & \tete{Exigence} & \tete{Priorité} & \tete{Resp.} \\ \endhead
-EF-D1 & Carte en direct (pydeck) : couleur selon le taux de remplissage, rafraîchissement toutes les 60~s, filtre par quartier. & \prioE & \respA \\
+EF-D1 & Carte en direct (MapLibre) : couleur selon le taux de remplissage, rafraîchissement toutes les 60~s, filtre par zone. & \prioE & \respA \\
 EF-D2 & Page « Alertes et prédictions » : stations qui seront vides ou pleines dans 30 minutes, triées par probabilité, avec l'historique de la station sélectionnée sur 24~h. & \prioI & \respA \\
 EF-D3 & Page « Analyses historiques » : heures de pointe, abonnés et occasionnels, vélos électriques, trajets les plus fréquentés, effet de la météo. & \prioI & \respA \\
 EF-D4 & Page « Big Data » : résultats du benchmark Pandas/Spark et métriques des modèles. & \prioI & \respA \\
@@ -588,8 +588,9 @@ Hadoop HDFS & 3.4.x — \code{apache/hadoop:3.4.x} & Image amd64 uniquement : é
 Kafka & 4.x — \code{apache/kafka:4.x} & Mode KRaft, sans ZooKeeper \\
 \rowcolor{grisclair}
 Cassandra & 5.0.x — \code{cassandra:5.0.x} & \code{MAX\_HEAP\_SIZE} limité ; pas de version 6.0 (alpha) \\
-Python & 3.12 — \code{python:3.12-slim} & Producteur, Streamlit, pydeck, cassandra-driver, requests \\
+Python & 3.12 — \code{python:3.12-slim} & Producteur, FastAPI, cassandra-driver \\
 \rowcolor{grisclair}
+Node.js & 24 — \code{node:24-slim} & Compilation de la page React (Vite, MapLibre GL) \\
 Images & Officielles uniquement & \textbf{Pas d'images Bitnami} (plus gratuites depuis 2025) \\
 \end{longtable}
 Les versions exactes sont figées dans \code{docker-compose.yml} à la tâche T02 et ne changent plus ensuite.
@@ -644,7 +645,7 @@ Spark & Structured Streaming, alertes, scoring & Nettoyage, agrégats gold, anal
 Machine Learning & Jeu de données du modèle 2, intégration en streaming & Entraînement et évaluation des modèles 1 et 2 \\
 Cassandra & Tables temps réel et prédictions & Tables batch \\
 \rowcolor{grisclair}
-Restitution & Tableau de bord Streamlit & Graphiques d'analyse du rapport \\
+Restitution & Tableau de bord FastAPI et React & Graphiques d'analyse du rapport \\
 \end{tabularx}
 
 \textbf{Interfaces entre les deux étudiants}, à figer en semaine 1 : schéma Cassandra ; référentiel
@@ -770,7 +771,7 @@ L5 & Schéma Cassandra & \code{cassandra/schema.cql} & J1 \\
 L6 & Modèles & Scripts d'entraînement, modèles sauvegardés dans HDFS, rapport d'évaluation & J3 \\
 L7 & Benchmark & Script, tableau et graphique des résultats & J3 \\
 \rowcolor{grisclair}
-L8 & Tableau de bord & Application Streamlit (MVP en J2, version complète en J4) & J2 / J4 \\
+L8 & Tableau de bord & Application web FastAPI et React (MVP en J2, version complète en J4) & J2 / J4 \\
 L9 & Rapport & Contexte, architecture, choix justifiés, résultats, limites, perspectives & J4 \\
 \rowcolor{grisclair}
 L10 & Démonstration & Présentation et scénario de démonstration, avec captures vidéo de secours & J4 \\
