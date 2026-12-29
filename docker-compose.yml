@@ -1,0 +1,167 @@
+name: bikeflow
+
+services:
+  # ---------- Stockage : HDFS ----------
+  namenode: # garde l'index des fichiers (noms, blocs)
+    image: apache/hadoop:3.4.3
+    platform: linux/amd64 # image sans version arm64 : émulée sur le Mac, native sur le ZenBook
+    hostname: namenode
+    user: root # l'utilisateur de l'image ne peut pas écrire dans un volume Docker neuf
+    command: ["hdfs", "namenode"]
+    env_file: hadoop.env
+    environment:
+      ENSURE_NAMENODE_DIR: /data/name # formate HDFS au premier démarrage seulement
+    ports: ["127.0.0.1:9870:9870"]
+    volumes: ["namenode:/data"]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:9870/"]
+      interval: 15s
+      retries: 10
+      start_period: 60s
+    restart: unless-stopped
+
+  datanode: # garde les données elles-mêmes
+    image: apache/hadoop:3.4.3
+    platform: linux/amd64
+    hostname: datanode
+    user: root
+    command: ["hdfs", "datanode"]
+    env_file: hadoop.env
+    volumes: ["datanode:/data"]
+    depends_on:
+      namenode: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:9864/"]
+      interval: 15s
+      retries: 10
+      start_period: 60s
+    restart: unless-stopped
+
+  # ---------- Messages : Kafka (KRaft, sans ZooKeeper) ----------
+  kafka:
+    image: apache/kafka:4.3.2
+    hostname: kafka
+    ports: ["127.0.0.1:9092:9092"]
+    environment:
+      CLUSTER_ID: 4L6g3nShT-eMCtK--X86sw
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # Deux adresses : kafka:19092 depuis les conteneurs, localhost:9092 depuis le Mac.
+      KAFKA_LISTENERS: CONTROLLER://:29093,INTERNE://:19092,HOTE://:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNE://kafka:19092,HOTE://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNE:PLAINTEXT,HOTE:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNE
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false" # une faute de frappe ne crée pas un topic
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes: ["kafka:/var/lib/kafka/data"]
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "9092"]
+      interval: 10s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  kafka-init: # crée les topics puis s'arrête (T16)
+    image: apache/kafka:4.3.2
+    depends_on:
+      kafka: { condition: service_healthy }
+    volumes: ["./ingestion/create_topics.sh:/create_topics.sh:ro"]
+    entrypoint: ["bash", "/create_topics.sh"]
+
+  gbfs-producer: # collecte l'état des stations chaque minute (T15)
+    build: ingestion
+    environment:
+      KAFKA_BOOTSTRAP: kafka:19092
+    depends_on:
+      kafka-init: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  # ---------- Service : Cassandra ----------
+  cassandra:
+    image: cassandra:5.0.9
+    # Pas de mot de passe : fermé au réseau par défaut. CASSANDRA_BIND=0.0.0.0 l'ouvre à la binôme.
+    ports: ["${CASSANDRA_BIND:-127.0.0.1}:9042:9042"]
+    environment:
+      CASSANDRA_CLUSTER_NAME: bikeflow
+      MAX_HEAP_SIZE: ${CASSANDRA_HEAP:-2G}
+      HEAP_NEWSIZE: 400M
+    volumes: ["cassandra:/var/lib/cassandra"]
+    healthcheck:
+      test: ["CMD", "cqlsh", "-e", "SELECT release_version FROM system.local"]
+      interval: 30s
+      timeout: 15s
+      retries: 10
+      start_period: 90s
+    restart: unless-stopped
+
+  cassandra-init: # crée les tables puis s'arrête (T04)
+    image: cassandra:5.0.9
+    depends_on:
+      cassandra: { condition: service_healthy }
+    volumes: ["./cassandra/schema.cql:/schema.cql:ro"]
+    entrypoint: ["cqlsh", "cassandra", "-f", "/schema.cql"]
+
+  # ---------- Calcul : Spark ----------
+  spark-master: # répartit le travail ; c'est aussi d'ici qu'on lance les jobs
+    image: apache/spark:3.5.10-scala2.12-java17-python3-ubuntu
+    hostname: spark-master
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
+    environment: &spark-env
+      HADOOP_USER_NAME: root # propriétaire de HDFS
+    ports: ["127.0.0.1:8080:8080", "127.0.0.1:4040:4040"]
+    volumes:
+      - ./jobs:/opt/jobs:ro
+      - ./spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - spark:/opt/spark/work-dir # connecteurs téléchargés par --packages
+    restart: unless-stopped
+
+  spark-worker: # exécute le travail
+    image: apache/spark:3.5.10-scala2.12-java17-python3-ubuntu
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077"]
+    environment:
+      <<: *spark-env
+      SPARK_WORKER_MEMORY: ${SPARK_WORKER_MEMORY:-6g}
+      SPARK_WORKER_CORES: ${SPARK_WORKER_CORES:-6}
+    depends_on: [spark-master]
+    restart: unless-stopped
+
+  stream-status: # Kafka vers Cassandra et HDFS, en continu (T17, T18)
+    image: apache/spark:3.5.10-scala2.12-java17-python3-ubuntu
+    hostname: stream-status
+    # 2 cœurs au plus : le reste du cluster est libre pour les autres jobs.
+    command: ["/opt/spark/bin/spark-submit", "--conf", "spark.cores.max=2", "--conf", "spark.executor.memory=2g", "/opt/jobs/streaming/stream_status.py"]
+    environment: *spark-env
+    volumes:
+      - ./jobs:/opt/jobs:ro
+      - ./spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - spark:/opt/spark/work-dir
+    depends_on:
+      kafka-init: { condition: service_completed_successfully }
+      cassandra-init: { condition: service_completed_successfully }
+      datanode: { condition: service_healthy }
+      spark-worker: { condition: service_started }
+    restart: unless-stopped
+
+  # ---------- Affichage : FastAPI + React + MapLibre ----------
+  web: # API et carte en direct (T20)
+    build: web
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      CASSANDRA_HOST: cassandra
+    depends_on:
+      cassandra-init: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+volumes:
+  namenode:
+  datanode:
+  kafka:
+  cassandra:
+  spark:
