@@ -1,4 +1,4 @@
-# Machine B : HDFS et Spark (un master, un worker).
+# Machine B : HDFS, Spark et Cassandra.
 name: bikeflow
 x-hadoop: &hadoop
   image: apache/hadoop:3.4.3
@@ -43,6 +43,29 @@ services:
     depends_on: [namenode]
     volumes: ["datanode:/data/data"]
 
+  cassandra:
+    image: cassandra:5.0.9
+    ports: ["127.0.0.1:9042:9042"]
+    environment:
+      CASSANDRA_CLUSTER_NAME: bikeflow
+      MAX_HEAP_SIZE: 1G
+      HEAP_NEWSIZE: 200M
+    volumes: ["cassandra:/var/lib/cassandra"]
+    healthcheck:
+      test: ["CMD", "cqlsh", "-e", "SELECT release_version FROM system.local"]
+      interval: 30s
+      timeout: 15s
+      retries: 10
+      start_period: 90s
+    restart: unless-stopped
+  cassandra-init:  # crée les tables puis s'arrête
+    image: cassandra:5.0.9
+    depends_on:
+      cassandra: { condition: service_healthy }
+    volumes: ["./cassandra/schema.cql:/schema.cql:ro"]
+    entrypoint: ["cqlsh", "cassandra", "-f", "/schema.cql"]
+
 volumes:
+  cassandra:
   namenode:
   datanode:
