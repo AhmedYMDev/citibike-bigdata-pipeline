@@ -23,9 +23,10 @@ API Citi Bike → Kafka → Spark Streaming → Cassandra → FastAPI → React 
 | Code | Rôle |
 |---|---|
 | `ingestion/gbfs_producer.py` | Collecte et envoi dans Kafka |
-| `jobs/streaming/stream_status.py` | Kafka vers Cassandra et HDFS |
-| `cassandra/schema.cql` | Les 10 tables |
-| `web/main.py`, `web/src/` | API et carte |
+| `jobs/streaming/stream_status.py` | Kafka vers Cassandra et HDFS ; alertes des stations vides ou pleines depuis 15 min |
+| `cassandra/schema.cql` | Les 12 tables |
+| `jobs/streaming/build_snapshot_dataset.py` | Jeu de données du modèle 2 : état à t, réponse à t + 30 min, dans HDFS `/bikeflow/silver/snapshots_features` |
+| `web/main.py`, `web/src/` | API et tableau de bord : carte, alertes et prédictions, analyses, Big Data |
 
 | Service | Depuis le PC | Depuis un conteneur |
 |---|---|---|
@@ -42,6 +43,7 @@ Suivre la collecte : `docker compose logs -f gbfs-producer`
 ```bash
 python3 ingestion/test_gbfs_producer.py
 docker compose exec spark-master /opt/spark/bin/spark-submit --master 'local[1]' /opt/jobs/streaming/test_stream_status.py
+docker compose exec spark-master /opt/spark/bin/spark-submit --master 'local[1]' /opt/jobs/streaming/test_build_snapshot_dataset.py
 docker compose exec spark-master /opt/spark/bin/spark-submit --conf spark.cores.max=2 /opt/jobs/streaming/check_archive.py
 docker compose exec web python test_main.py
 ```
