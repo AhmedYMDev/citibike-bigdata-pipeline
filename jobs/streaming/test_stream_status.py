@@ -3,9 +3,9 @@ import json
 
 from pyspark.sql import SparkSession
 
-from stream_status import STATUS, indicators, latest, parse
+from stream_status import STATUS, indicators, latest, parse, sustained
 
-spark = SparkSession.builder.config("spark.sql.shuffle.partitions", 1).getOrCreate()
+spark = SparkSession.builder.config("spark.sql.session.timeZone", "UTC").config("spark.sql.shuffle.partitions", 1).getOrCreate()
 
 
 def msg(sid, t, bikes, docks, installed=1):
@@ -23,4 +23,17 @@ assert (rows["a"].last_updated, rows["a"].is_empty, rows["a"].is_full) == (200, 
 assert (rows["b"].fill_ratio, rows["b"].is_empty, rows["b"].is_full) == (1.0, False, True)
 assert (rows["c"].fill_ratio, rows["c"].is_empty, rows["c"].is_full) == (0.25, False, False)
 assert (rows["hs"].fill_ratio, rows["hs"].is_empty, rows["hs"].is_full) == (None, False, False)
+
+# Fenêtre [0, 900[ : 15 instantanés, un par minute.
+minutes = range(0, 900, 60)
+raw = spark.createDataFrame(
+    [msg("vide", t, 0, 10) for t in minutes]
+    + [msg("pleine", t, 10, 0) for t in minutes]
+    + [msg("un_velo", t, int(t == 420), 10) for t in minutes]  # un vélo rendu au milieu
+    + [msg("trous", t, 0, 10) for t in range(0, 540, 60)]  # 9 instantanés seulement
+    + [msg("doublons", t, 0, 10) for t in range(0, 540, 60)] * 2
+    + [msg("sans_place", t, 0, 0) for t in minutes], "value STRING")
+alerts = {(r.station_id, r.alert_type) for r in sustained(indicators(parse(raw, STATUS)))
+          .filter("ts = timestamp_seconds(900)").collect()}
+assert alerts == {("vide", "vide"), ("pleine", "pleine")}, alerts
 print("TEST OK")

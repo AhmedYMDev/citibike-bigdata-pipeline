@@ -550,6 +550,9 @@ du tableau de bord, par sa clé de partition. Aucune requête n'utilise \code{AL
 \code{net\_flow\_forecast} & \code{(station\_id, day)} & \code{hour} & Prévisions du modèle 1 (B) \\
 \rowcolor{grisclair}
 \code{benchmark\_results} & \code{engine} & \code{rows} & Temps et mémoire Pandas/Spark (B) \\
+\code{hourly\_usage} & \code{year\_month} & \code{hour, weekday, member\_casual} & Trajets par heure et type d'usager (B) \\
+\rowcolor{grisclair}
+\code{model\_metrics} & \code{model} & \code{algorithm, metric} & Métriques des modèles et de leur référence (B) \\
 \end{longtable}
 
 % ============================================================================
@@ -660,7 +663,7 @@ format des snapshots archivés (produits par A, lus par B) ; modèle 2 (entraîn
 T01 & Dépôt Git, arborescence, \code{.gitignore}, README initial & \respA & 1 & — & 0,5 \\
 T02 & \code{docker-compose.yml} (HDFS, Spark, Kafka, Cassandra, application), versions figées & \respA & 1 & T01 & 1,5 \\
 T03 & Pile sur le ZenBook : variante Compose, \code{.wslconfig}, notes WSL2 & \respB & 1 & T02 & 1 \\
-T04 & Schéma Cassandra \code{schema.cql} (10 tables) & \respAB & 1 & T02 & 0,5 \\
+T04 & Schéma Cassandra \code{schema.cql} (12 tables) & \respAB & 1 & T02 & 0,5 \\
 T05 & Contrat de données : schémas silver, messages Kafka, snapshots, chemins HDFS & \respAB & 1 & — & 0,5 \\
 T06 & \code{ingest\_trips.py} : 35 mois vers HDFS bronze, manifeste, idempotence & \respB & 1–2 & T02 & 1,5 \\
 T15 & \code{gbfs\_producer.py} vers Kafka, lancé en continu & \respA & 1 & T02 & 1 \\

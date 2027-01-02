@@ -65,3 +65,14 @@ CREATE TABLE IF NOT EXISTS bikeflow.benchmark_results (
   engine text, rows bigint, months int, seconds double, peak_memory_mb double,
   PRIMARY KEY ((engine), rows)
 );
+
+CREATE TABLE IF NOT EXISTS bikeflow.hourly_usage (
+  year_month text, hour int, weekday int, member_casual text, trips bigint,
+  PRIMARY KEY ((year_month), hour, weekday, member_casual)
+);
+
+-- Exemple : ('vide_pleine', 'GBT', 'rappel_vide', 0.81) ; la référence est un algorithme comme les autres.
+CREATE TABLE IF NOT EXISTS bikeflow.model_metrics (
+  model text, algorithm text, metric text, value double,
+  PRIMARY KEY ((model), algorithm, metric)
+);

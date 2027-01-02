@@ -33,7 +33,7 @@ Légende : **A** = étudiant A, **B** = étudiant B, **A+B** = commun (le premie
 | T01 | Créer le dépôt Git : arborescence, `.gitignore` (data/, *.zip, *.csv, *.parquet, checkpoints/), README squelette | A | — | 0,5 j | Dépôt cloné par B |
 | T02 | `docker-compose.yml` : namenode, datanode, spark-master, spark-worker, kafka (KRaft), cassandra, app ; `hadoop.env` ; versions figées | A | T01 | 1,5 j | `docker compose up -d` OK ; UI HDFS :9870 et Spark :8080 ; `cqlsh` répond ; topic test créé |
 | T03 | Valider la stack sur le ZenBook : `docker-compose.zenbook.yml` (sans `platform: amd64`, worker 5 Go / 4 cœurs), `.wslconfig` (10 Go, 6 processeurs), notes WSL2 dans le README | B | T02 | 1 j | Même stack démarrée sur le ZenBook ; un job Spark lit HDFS |
-| T04 | Modèle de données Cassandra : `schema.cql` (10 tables, clés, TTL) | A+B | T02 | 0,5 j | Schéma relu et validé par les deux, appliqué sans erreur |
+| T04 | Modèle de données Cassandra : `schema.cql` (12 tables, clés, TTL) | A+B | T02 | 0,5 j | Schéma relu et validé par les deux, appliqué sans erreur |
 | T05 | Contrat de données : schémas silver trips, message Kafka, snapshot GBFS, chemins HDFS | B+A | — | 0,5 j | Section « Schémas » du README |
 | T06 | `ingest_trips.py` : téléchargement mois par mois → HDFS bronze, manifeste, idempotence | B | T02 | 1,5 j | Testé sur 1 mois, puis **les 35 mois ingérés sur le ZenBook** |
 | T15 | `gbfs_producer.py` : découverte des flux via `gbfs.json`, poll 30 s, 1 message par station (clé `station_id`) vers Kafka | A | T02 | 1 j | `kafka-console-consumer` affiche environ 2 500 messages par minute ; **producteur lancé en continu** |
